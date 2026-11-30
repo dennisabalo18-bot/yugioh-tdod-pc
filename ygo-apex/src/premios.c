@@ -514,12 +514,12 @@ static const char *const k_sg_t[6] = {
     "Partida sin guardar", "Game not saved", "Jogo não salvo", "Partie non sauvegardée",
     "Spielstand nicht gespeichert", "Partita non salvata" };
 static const char *const k_sg_b[6] = {
-    "Guárdala una vez desde el menú: después se guardará sola al ganar.",
-    "Save it once from the menu: after that it saves by itself when you win.",
-    "Salve-o uma vez pelo menu: depois ele será salvo sozinho ao vencer.",
-    "Sauvegardez-la une fois depuis le menu\xC2\xA0: ensuite, elle se sauvegardera seule à chaque victoire.",
-    "Speichere ihn einmal über das Menü: danach wird er nach jedem Sieg von selbst gespeichert.",
-    "Salvala una volta dal menu: poi si salverà da sola quando vinci." };
+    "Guárdala una vez desde el menú: después se guardará sola luego de cada duelo.",
+    "Save it once from the menu: after that it saves by itself after every duel.",
+    "Salve-o uma vez pelo menu: depois ele será salvo sozinho após cada duelo.",
+    "Sauvegardez-la une fois depuis le menu\xC2\xA0: ensuite, elle se sauvegardera seule après chaque duel.",
+    "Speichere ihn einmal über das Menü: danach wird er nach jedem Duell von selbst gespeichert.",
+    "Salvala una volta dal menu: poi si salverà da sola dopo ogni duello." };
 
 /* s (wide) cut at spaces into lines no wider than maxw; returns how many */
 static int partir(const wchar_t *s, int fh, int maxw, wchar_t out[][128], int maxl)
