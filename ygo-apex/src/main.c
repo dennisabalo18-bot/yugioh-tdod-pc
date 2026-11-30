@@ -1162,11 +1162,31 @@ static int host_main(void)
             snprintf(detail, sizeof(detail),
                      "Failed to load %s (from RECOMP_GAME_FILES=%s).",
                      xbe_path, game_dir_env);
-        else
-            snprintf(detail, sizeof(detail),
-                     "Failed to load default.xbe from %s.\n"
-                     "Place the game files in " YOUR_GAME_DIR
-                     ", or set RECOMP_GAME_FILES.", xbe_path);
+        else {
+            /* 2026-11-30 (a player got "Failed to load default.xbe from
+             * ..\xbe\default.xbe" and asked if it was the USA version): this
+             * branch means portable_defaults found no default.xbe in Game\
+             * next to the exe, so say that, in both languages */
+            static const char msg[] =
+                "No se encontró el juego: falta default.xbe en la carpeta Game, al lado de Yu-Gi-Oh.exe.\n\n"
+                "• Si tenés la ISO, arrastrala sobre \"Instalar juego desde ISO.bat\" (o copiá la ISO a la carpeta del port y abrí ese .bat).\n"
+                "• Si copiás los archivos a mano, tienen que ir extraídos (default.xbe suelto), no el .iso.\n"
+                "• Hace falta tu propia copia de la versión PAL (Europa) de Xbox.\n\n"
+                "Game not found: default.xbe is missing from the Game folder next to Yu-Gi-Oh.exe.\n\n"
+                "• If you have the ISO, drag it onto \"Instalar juego desde ISO.bat\" (or copy the ISO to the port folder and open that .bat).\n"
+                "• If you copy the files by hand, they must be extracted (default.xbe loose), not the .iso.\n"
+                "• You need your own copy of the PAL (Europe) Xbox release.";
+            fprintf(stderr, "[FATAL] load XBE: no default.xbe in Game\\ (tried %s)\n", xbe_path);
+            fflush(stderr);
+#if defined(_WIN32)
+            if (!recomp_env_on(RENV_HEADLESS)) {
+                wchar_t w[1600];
+                if (MultiByteToWideChar(CP_UTF8, 0, msg, -1, w, (int)(sizeof w / sizeof w[0])))
+                    MessageBoxW(NULL, w, L"Yu-Gi-Oh! The Dawn of Destiny PC", MB_ICONERROR);
+            }
+#endif
+            return 1;
+        }
         host_report_fatal("load XBE", detail);
         return 1;
     }
