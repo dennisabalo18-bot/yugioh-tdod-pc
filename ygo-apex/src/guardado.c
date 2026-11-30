@@ -104,6 +104,24 @@ static void guardar(const char *cuando)
     int ok;
     if (s_off || en_curso)
         return;
+    /* 2026-11-30 (GitHub issue #1, "se congela despues del duelo" before the
+     * statues; two players' logs: "(ranura 4294967295)", then nothing): a game
+     * never saved has no slot yet, [0x65189C] = -1, and sub_0002D830(-1) then
+     * uses it as is: edi = buffer + (-1) * 0x41C8 + 0x1C, so its rep movsd
+     * wrote 16.8 KB of the playing block over the heap before the savedata
+     * buffer, and the game hung right after. Only a slot 0..4 (the game's own
+     * check, cmp 5) is saved; the player's own save from the menu sets it. */
+    if (MEM32(0x0065189Cu) >= 5u) {
+        static int dicho;
+        InterlockedExchange(&s_pend, 0);
+        if (!dicho) {
+            fprintf(stderr, "[GUARDADO] %s: la partida todavia no tiene ranura (%d), no se guarda sola"
+                    " hasta que la guardes una vez desde el menu\n", cuando, (int)MEM32(0x0065189Cu));
+            fflush(stderr);
+            dicho = 1;
+        }
+        return;
+    }
     en_curso = 1;
     InterlockedExchange(&s_pend, 0);
     if (!InterlockedExchange(&s_respaldado, 1))
