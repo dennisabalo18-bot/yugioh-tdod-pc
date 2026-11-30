@@ -507,6 +507,49 @@ static const char *const k_nada[6] = {
     "Cet adversaire ne donne pas de cartes", "Dieser Gegner gibt keine Karten",
     "Questo avversario non dà carte" };
 
+/* 2026-11-30 (mock-up A approved: under the gods' sign, only while the game
+ * has never been saved into a slot; a new game shows it again) */
+int ygo_partida_sin_ranura(void);   /* perfil_dir.c */
+static const char *const k_sg_t[6] = {
+    "Partida sin guardar", "Game not saved", "Jogo não salvo", "Partie non sauvegardée",
+    "Spielstand nicht gespeichert", "Partita non salvata" };
+static const char *const k_sg_b[6] = {
+    "Guárdala una vez desde el menú: después se guardará sola al ganar.",
+    "Save it once from the menu: after that it saves by itself when you win.",
+    "Salve-o uma vez pelo menu: depois ele será salvo sozinho ao vencer.",
+    "Sauvegardez-la une fois depuis le menu\xC2\xA0: ensuite, elle se sauvegardera seule à chaque victoire.",
+    "Speichere ihn einmal über das Menü: danach wird er nach jedem Sieg von selbst gespeichert.",
+    "Salvala una volta dal menu: poi si salverà da sola quando vinci." };
+
+/* s (wide) cut at spaces into lines no wider than maxw; returns how many */
+static int partir(const wchar_t *s, int fh, int maxw, wchar_t out[][128], int maxl)
+{
+    int n = 0;
+    out[0][0] = 0;
+    while (*s && n < maxl) {
+        const wchar_t *e = s;
+        wchar_t prueba[128];
+        SIZE sz;
+        while (*e && *e != L' ')
+            ++e;
+        if (out[n][0])
+            _snwprintf(prueba, 128, L"%ls %.*ls", out[n], (int)(e - s), s);
+        else
+            _snwprintf(prueba, 128, L"%.*ls", (int)(e - s), s);
+        prueba[127] = 0;
+        fj_medir(prueba, fh, &sz);
+        if (out[n][0] && sz.cx > maxw) {
+            if (++n >= maxl)
+                break;
+            out[n][0] = 0;
+            continue;                   /* the same word on the next line */
+        }
+        wcscpy(out[n], prueba);
+        s = *e ? e + 1 : e;
+    }
+    return n < maxl && out[n][0] ? n + 1 : n;
+}
+
 static void wide(const char *u8, wchar_t *w, int n)
 {
     if (!MultiByteToWideChar(CP_UTF8, 0, u8, -1, w, n))
@@ -581,7 +624,7 @@ static DWORD WINAPI premios_thread(LPVOID unused)
         {
             int lang = f2_idioma() + 1, h, w, pad, x, y, rad, nl, j, colw = 0, numw = 0;
             char l1[128], fil[3][2][128], key[600];
-            int oro[3];
+            int oro[3], aviso = 0;
             wchar_t w1[128], wf[3][2][128];
             SIZE s1, sf[3][2];
             RECT rc;
@@ -603,6 +646,7 @@ static DWORD WINAPI premios_thread(LPVOID unused)
                     oro[j] = gq == dsel;
                 }
                 nl = 4;
+                aviso = ygo_partida_sin_ranura();
             } else if (tri) {
                 /* 2026-11-25 17:xx (compact mock-up): where the reward comes
                  * from: the level's common cards, the last rival (gold) with
@@ -639,8 +683,8 @@ static DWORD WINAPI premios_thread(LPVOID unused)
                 snprintf(l1, sizeof l1, "%s", k_nada[lang]);
                 nl = 1;
             }
-            snprintf(key, sizeof key, "%s|%s%s|%s%s|%s%s|%d%d%d|%ld|%ld", l1, fil[0][0], fil[0][1], fil[1][0],
-                     fil[1][1], fil[2][0], fil[2][1], oro[0], oro[1], oro[2], cr.right, cr.bottom);
+            snprintf(key, sizeof key, "%s|%s%s|%s%s|%s%s|%d%d%d|%ld|%ld|%d", l1, fil[0][0], fil[0][1], fil[1][0],
+                     fil[1][1], fil[2][0], fil[2][1], oro[0], oro[1], oro[2], cr.right, cr.bottom, aviso);
             ClientToScreen(g, &tl);
             h = cr.bottom / 34;
             if (h < 14)
@@ -656,7 +700,9 @@ static DWORD WINAPI premios_thread(LPVOID unused)
             if (strcmp(key, last)) {
                 BITMAPINFO bi;
                 HFONT of;
-                int yy, xx, gap = fh;
+                int yy, xx, gap = fh, h1, gapv = 0, h2 = 0, na = 0, k2;
+                wchar_t wat[128], wab[4][128];
+                SIZE sat = { 0, 0 };
                 wide(l1, w1, 128);
                 fj_medir(w1, fh, &s1);      /* the game's own letters (fuente.c) */
                 for (j = 0; j < 3; ++j) {
@@ -676,8 +722,33 @@ static DWORD WINAPI premios_thread(LPVOID unused)
                 w = colw + (numw ? gap + numw : 0);
                 if (s1.cx > w)
                     w = s1.cx;
+                /* the unsaved-game notice: a second panel under this one, the
+                 * same width, its text cut into lines (at least 16 letters
+                 * high wide, so it takes 2-4 lines) */
+                if (aviso) {
+                    int maxw = w > 16 * fh ? w : 16 * fh;
+                    wchar_t cuerpo[256];
+                    wide(k_sg_t[lang], wat, 128);
+                    fj_medir(wat, fh, &sat);
+                    wide(k_sg_b[lang], cuerpo, 256);
+                    na = partir(cuerpo, fh, maxw, wab, 4);
+                    for (k2 = 0; k2 < na; ++k2) {
+                        SIZE sz;
+                        fj_medir(wab[k2], fh, &sz);
+                        if (sz.cx > w)
+                            w = sz.cx;
+                    }
+                    if (sat.cx > w)
+                        w = sat.cx;
+                }
                 w += 2 * pad;
-                h = nl * s1.cy + 2 * pad - pad / 3;
+                h1 = nl * s1.cy + 2 * pad - pad / 3;
+                h = h1;
+                if (aviso) {
+                    gapv = pad / 2 > 4 ? pad / 2 : 4;
+                    h2 = (1 + na) * s1.cy + 2 * pad - pad / 3;
+                    h += gapv + h2;
+                }
                 if (w != bw || h != bh) {
                     if (bmp) {
                         SelectObject(mem, old);
@@ -716,6 +787,15 @@ static DWORD WINAPI premios_thread(LPVOID unused)
                         fj_dibujar(bits, bw, bh, &rc, wf[j][1], fh, oro[j] ? FJ_R : FJ_G, 0);
                     }
                 }
+                if (aviso) {
+                    rc.left = pad;
+                    rc.top = h1 + gapv + pad - pad / 6;
+                    fj_dibujar(bits, bw, bh, &rc, wat, fh, FJ_R, 0);
+                    for (k2 = 0; k2 < na; ++k2) {
+                        rc.top += s1.cy;
+                        fj_dibujar(bits, bw, bh, &rc, wab[k2], fh, FJ_G, 0);
+                    }
+                }
                 rc.left = pad;
                 (void)of;
                 /* then the panel under it, smooth: a rounded rectangle by its
@@ -725,12 +805,23 @@ static DWORD WINAPI premios_thread(LPVOID unused)
                 rad = pad;
                 {
                     double edge = fh / 16.0 < 1.6 ? 1.6 : fh / 16.0;      /* gold edge width */
-                    double hw = bw / 2.0, hh = bh / 2.0;
-                    for (yy = 0; yy < bh; ++yy)
+                    double hw = bw / 2.0, hh;
+                    for (yy = 0; yy < bh; ++yy) {
+                        int y0 = 0, ph = h1;
+                        /* 2026-11-30: the notice's own panel under the gap */
+                        if (yy >= h1) {
+                            if (!h2 || yy < h1 + gapv) {
+                                memset(bits + 4 * (size_t)yy * (size_t)bw, 0, (size_t)bw * 4u);
+                                continue;
+                            }
+                            y0 = h1 + gapv;
+                            ph = h2;
+                        }
+                        hh = ph / 2.0;
                         for (xx = 0; xx < bw; ++xx) {
                             unsigned char *p = bits + 4 * (yy * bw + xx);
                             double qx = fabs(xx + 0.5 - hw) - (hw - rad - 0.5);
-                            double qy = fabs(yy + 0.5 - hh) - (hh - rad - 0.5);
+                            double qy = fabs(yy - y0 + 0.5 - hh) - (hh - rad - 0.5);
                             double ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
                             double dist = sqrt(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0) : (qy < 0 ? qy : 0)) - rad;
                             double a = 0.5 - dist, gold = dist + edge + 0.5;
@@ -748,6 +839,7 @@ static DWORD WINAPI premios_thread(LPVOID unused)
                             p[2] = (unsigned char)(r * a + 0.5);
                             p[3] = (unsigned char)(255 * a + 0.5);
                         }
+                    }
                 }
                 snprintf(last, sizeof last, "%s", key);
             }

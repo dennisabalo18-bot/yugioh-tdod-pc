@@ -138,6 +138,33 @@ static void guardar(const char *cuando)
     en_curso = 0;
 }
 
+/* 2026-11-30: the game's save itself, wrapped (recomp_0005.c's body is now
+ * sub_0002D830_pad; callers: the save page sub_0010E050, the thunk
+ * sub_0002DC80 and guardar above). Two things only:
+ *  - slot < 0 ("the current one") while the game has none ([0x65189C] >= 5)
+ *    is refused (al = 0, nothing written): the game would copy its block
+ *    0x41AC bytes before its buffer (issue #1). Every other call goes
+ *    through untouched, with its own arguments and return.
+ *  - the first save of a game that had no slot: perfil_dir.c moves the
+ *    "Sin guardar" files to that slot's folder. */
+void sub_0002D830_pad(void);
+void ygo_perfil_sin_guardar_a(unsigned r);   /* perfil_dir.c */
+void sub_0002D830(void)
+{
+    uint32_t arg = MEM32(g_esp + 4u), antes = MEM32(0x0065189Cu), despues;
+    if ((int32_t)arg < 0 && antes >= 5u) {
+        fprintf(stderr, "[GUARDADO] guardar sin ranura pedido y evitado (la partida no tiene ranura)\n");
+        fflush(stderr);
+        g_esp += 4u;                    /* as the function's own ret */
+        g_eax &= 0xFFFFFF00u;           /* al = 0: not saved */
+        return;
+    }
+    sub_0002D830_pad();
+    despues = MEM32(0x0065189Cu);
+    if ((g_eax & 0xFFu) != 0u && antes >= 5u && despues < 5u)
+        ygo_perfil_sin_guardar_a(despues);
+}
+
 /* mascota.c, right after the duel scene is taken down (sub_00045750) */
 void ygo_guardado_tras_escena(void)
 {

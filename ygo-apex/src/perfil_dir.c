@@ -26,10 +26,90 @@
 #include <windows.h>
 #include "recomp/gen/recomp_types.h"
 
+/* 2026-11-30 (GitHub issue #1's log: a game never saved wrote its history
+ * into Ranura 1, mixed with that slot's real game): a game with no slot yet
+ * ([0x65189C] = -1, the game's own "none") is YGO_RANURA_SIN = 5, folder
+ * "Sin guardar". It is emptied each time a game becomes unsaved (the start,
+ * a new game: what it held was never saved, the game lost it too), and its
+ * files move to "Ranura N" on the game's first save into slot N
+ * (ygo_perfil_sin_guardar_a, from guardado.c's sub_0002D830). */
+#define YGO_RANURA_SIN 5u
+
 unsigned ygo_ranura(void)
 {
     uint32_t r = MEM32(0x0065189Cu);
-    return r < 5u ? r : 0u;
+    return r < 5u ? r : YGO_RANURA_SIN;
+}
+
+int ygo_partida_sin_ranura(void)
+{
+    return MEM32(0x0065189Cu) >= 5u;
+}
+
+static void carpeta(const char *dir, unsigned r, char *d, size_t cap)
+{
+    if (r >= YGO_RANURA_SIN)
+        snprintf(d, cap, "%s\\Sin guardar", dir);
+    else
+        snprintf(d, cap, "%s\\Ranura %u", dir, r + 1u);
+}
+
+/* the plain files of YGO_PERFIL\Sin guardar (never a subfolder) deleted, or
+ * (to_r < 5) moved into Ranura to_r+1, replacing */
+static void sin_guardar_vaciar(int to_r)
+{
+    const char *dir = getenv("YGO_PERFIL");
+    char src[MAX_PATH], dst[MAX_PATH], pat[MAX_PATH + 4], a[2 * MAX_PATH], b[2 * MAX_PATH];
+    WIN32_FIND_DATAA fd;
+    HANDLE h;
+    int n = 0;
+    if (!dir || !*dir)
+        return;
+    carpeta(dir, YGO_RANURA_SIN, src, sizeof src);
+    snprintf(pat, sizeof pat, "%s\\*", src);
+    if (to_r >= 0) {
+        carpeta(dir, (unsigned)to_r, dst, sizeof dst);
+        CreateDirectoryA(dst, NULL);
+    }
+    h = FindFirstFileA(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            continue;
+        snprintf(a, sizeof a, "%s\\%s", src, fd.cFileName);
+        if (to_r >= 0) {
+            snprintf(b, sizeof b, "%s\\%s", dst, fd.cFileName);
+            if (MoveFileExA(a, b, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED))
+                ++n;
+        } else if (DeleteFileA(a))
+            ++n;
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    if (to_r >= 0)
+        fprintf(stderr, "[PERFIL] primera vez guardada en la ranura %d: %d archivo(s) de Sin guardar pasados a %s\n",
+                to_r, n, dst);
+    else if (n)
+        fprintf(stderr, "[PERFIL] partida sin guardar: %d archivo(s) viejos de Sin guardar borrados\n", n);
+}
+
+/* each path asked for: a game that just became unsaved empties Sin guardar
+ * (once per change, whichever thread sees it first) */
+static volatile LONG s_ult_ranura = -1;
+static void mirar_ranura(unsigned r)
+{
+    LONG antes = InterlockedExchange(&s_ult_ranura, (LONG)r);
+    if (r == YGO_RANURA_SIN && antes != (LONG)YGO_RANURA_SIN)
+        sin_guardar_vaciar(-1);
+}
+
+/* guardado.c: the game saved for the first time into slot r (it had none) */
+void ygo_perfil_sin_guardar_a(unsigned r)
+{
+    if (r >= YGO_RANURA_SIN)
+        return;
+    sin_guardar_vaciar((int)r);
+    InterlockedExchange(&s_ult_ranura, (LONG)r);
 }
 
 /* YGO_PERFIL\Ranura N\<file> (the folder made) */
@@ -37,11 +117,13 @@ void ygo_perfil_ruta(const char *archivo, char *out, size_t cap)
 {
     const char *dir = getenv("YGO_PERFIL");
     char d[MAX_PATH];
+    unsigned r = ygo_ranura();
     if (!dir || !*dir) {
         snprintf(out, cap, "%s", archivo);
         return;
     }
-    snprintf(d, sizeof d, "%s\\Ranura %u", dir, ygo_ranura() + 1u);
+    mirar_ranura(r);
+    carpeta(dir, r, d, sizeof d);
     CreateDirectoryA(d, NULL);
     snprintf(out, cap, "%s\\%s", d, archivo);
 }
@@ -50,12 +132,18 @@ void ygo_perfil_wruta(const wchar_t *archivo, wchar_t *out, size_t cap)
 {
     const wchar_t *dir = _wgetenv(L"YGO_PERFIL");
     wchar_t d[MAX_PATH];
+    unsigned r = ygo_ranura();
     if (!dir || !*dir) {
         _snwprintf(out, cap, L"%ls", archivo);
         out[cap - 1] = 0;
         return;
     }
-    _snwprintf(d, MAX_PATH, L"%ls\\Ranura %u", dir, ygo_ranura() + 1u);
+    if (getenv("YGO_PERFIL"))
+        mirar_ranura(r);
+    if (r >= YGO_RANURA_SIN)
+        _snwprintf(d, MAX_PATH, L"%ls\\Sin guardar", dir);
+    else
+        _snwprintf(d, MAX_PATH, L"%ls\\Ranura %u", dir, r + 1u);
     d[MAX_PATH - 1] = 0;
     CreateDirectoryW(d, NULL);
     _snwprintf(out, cap, L"%ls\\%ls", d, archivo);
