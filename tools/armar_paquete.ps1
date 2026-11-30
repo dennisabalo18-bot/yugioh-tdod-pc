@@ -28,6 +28,20 @@ $prog = Join-Path $dist "Yu-Gi-Oh Port"
 $paq = Join-Path $PSScriptRoot "paquete"
 $xiso = "C:\Emuladores y Juegos\Red Dead Revolver PC\Herramientas\extract-xiso"
 $juego = Join-Path (Split-Path -Parent $port) "Yu-Gi-Oh TDOD"
+
+# 2026-11-30: VERSION estuvo en 1.0 en v1.1..v1.3 y Configuración ofrecía actualizar
+# sin fin. VERSION no puede ser menor que el último release de GitHub.
+$ver = [version]((Get-Content -LiteralPath (Join-Path $port "VERSION") -Raw).Trim())
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $rel = Invoke-RestMethod "https://api.github.com/repos/dennisabalo18-bot/yugioh-tdod-pc/releases/latest" -TimeoutSec 15
+    $ult = [version](([regex]::Matches("$($rel.tag_name) $($rel.name)", '\d+(\.\d+)+') | Select-Object -Last 1).Value)
+} catch { $ult = $null; Write-Warning "No pude consultar GitHub; VERSION ($ver) sin comparar." }
+if ($ult) {
+    if ($ver -lt $ult) { throw "VERSION es $ver pero el ultimo release es $ult. Subi VERSION antes de armar el zip." }
+    if ($ver -eq $ult) { Write-Warning "VERSION = $ver = ultimo release: este zip reemplaza el del release $ult." }
+    else { Write-Host "VERSION $ver (ultimo release $ult): release nuevo." }
+}
 $pack = Join-Path $port "modding\texturas\textures_bc3.pack"
 $voces = Join-Path $port "modding\voces_latino"
 
