@@ -152,7 +152,7 @@ fin:
         if (x1 >= x0)
             s_foto_c[ch] = (float)(x0 + x1 + 1) * 0.5f / (float)FOTO_W;
     }
-    fprintf(stderr, "[CARTEL] retrato %d: %s (%s)\n", ch, buf ? "cargado" : "no se pudo leer", a);
+    fprintf(stderr, "[SIGN] portrait %d: %s (%s)\n", ch, buf ? "loaded" : "could not read", a);
     s_foto[ch] = buf;
     return buf;
 }

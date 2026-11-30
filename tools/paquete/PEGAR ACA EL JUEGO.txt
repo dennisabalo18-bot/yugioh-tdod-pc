@@ -1,5 +1,5 @@
 ﻿Copiá acá tu copia de Yu-Gi-Oh! The Dawn of Destiny de Xbox, descomprimida.
-Si tenés una ISO, arrastrala sobre "Instalar juego desde ISO.bat" (en la carpeta de arriba).
+Si tenés una ISO, arrastrala sobre "Install game from ISO.bat" (en la carpeta de arriba).
 
 Tiene que quedar default.xbe dentro de esta carpeta (o dentro de una carpeta adentro de esta),
 junto con las carpetas bg, card, cf_anim, duel, effect, ending, euro, menu, monster, posteffect y sound.

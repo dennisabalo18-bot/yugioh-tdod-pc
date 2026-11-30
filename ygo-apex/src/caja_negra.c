@@ -157,18 +157,18 @@ static void volcar(const char *por)
     desde = n > (LONG)CAJA_VUELCA ? n - (LONG)CAJA_VUELCA : 0;
     if (n - desde > (LONG)CAJA_N)
         desde = n - (LONG)CAJA_N;
-    fprintf(stderr, "[CAJA] ===== %s =====\n", por);
-    fprintf(stderr, "[CAJA] lo último del duelo (%ld cambios guardados, segundos desde el arranque):\n",
+    fprintf(stderr, "[BLACKBOX] ===== %s =====\n", por);
+    fprintf(stderr, "[BLACKBOX] latest of the duel (%ld changes saved, seconds since start):\n",
             (long)(n - desde));
     for (i = desde; i < n; ++i)
-        fprintf(stderr, "[CAJA] %s\n", s_anillo[(unsigned)i % CAJA_N]);
+        fprintf(stderr, "[BLACKBOX] %s\n", s_anillo[(unsigned)i % CAJA_N]);
     estado_ahora(estado, sizeof estado);
-    fprintf(stderr, "[CAJA] estado ahora: %s\n", estado);
-    fprintf(stderr, "[CAJA] sin cambios en el duelo hace %llu ms; última lectura del mando hace %llu ms; "
-            "teclas o clics desde el último cambio: %ld\n",
+    fprintf(stderr, "[BLACKBOX] state now: %s\n", estado);
+    fprintf(stderr, "[BLACKBOX] no changes in the duel for %llu ms; last controller read %llu ms ago; "
+            "keys or clicks since the last change: %ld\n",
             (unsigned long long)(GetTickCount64() - s_ult_avance),
             (unsigned long long)(GetTickCount64() - s_ult_mando), (long)s_toques);
-    fprintf(stderr, "[CAJA] ===== fin =====\n");
+    fprintf(stderr, "[BLACKBOX] ===== end =====\n");
     fflush(stderr);
     if (con_cs)
         LeaveCriticalSection(&s_cs);
@@ -183,7 +183,7 @@ void ygo_caja_volcar(const char *por)
 static void al_salir(const char *why)
 {
     if (s_en_duelo)
-        ygo_caja_volcar(why && *why ? "se cerró el juego en pleno duelo" : "salida");
+        ygo_caja_volcar(why && *why ? "the game closed in the middle of a duel" : "exit");
 }
 
 /* hilo aparte, una vez por segundo: el juego dejó de leer el mando */
@@ -234,7 +234,7 @@ void ygo_caja_tick(unsigned botones)
         s_toques = 0;
         s_volcado = 0;
         InterlockedExchange(&s_en_duelo, duelo);
-        ygo_caja_nota(duelo ? "--- empieza el duelo ---" : "--- termina el duelo (escena %X) ---", v[0]);
+        ygo_caja_nota(duelo ? "--- duel starts ---" : "--- duel ends (scene %X) ---", v[0]);
         return;
     }
     for (i = 0; i < NVAL; ++i) {

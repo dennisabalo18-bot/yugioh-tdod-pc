@@ -175,8 +175,8 @@ void ygo_premios_tick(uint32_t scr)
             ++menos3;
     }
     if (d != last_d || (int)lvl != last_lvl || total != last_total || falta != last_falta) {
-        fprintf(stderr, "[PREMIOS] slot %u personaje %u rival %d nivel %u variante %d: %d cartas, "
-                "faltan %d, con menos de 3 %d\n", slot, ch, d, lvl, r, total, falta, menos3);
+        fprintf(stderr, "[REWARDS] slot %u character %u opponent %d level %u variant %d: %d cards, "
+                "%d missing, with fewer than 3: %d\n", slot, ch, d, lvl, r, total, falta, menos3);
         last_d = d;
         last_lvl = (int)lvl;
         last_total = total;
@@ -349,8 +349,8 @@ void ygo_premios_triple_tick(uint32_t scr)
             pct = (int)(100.0 * share / ns + 0.5);
     }
     if (chs[2] != last_ch || rfal != last_rf || cfal != last_cf || pct != last_pct) {
-        fprintf(stderr, "[PREMIOS] triple nivel %u: personajes %d %d %d; da premio el ultimo (duelista %d, variante %d)"
-                " faltan %d/%d; comunes t=%u faltan %d/%d; parte del rival %d por ciento\n", lvl, chs[0], chs[1],
+        fprintf(stderr, "[REWARDS] triple level %u: characters %d %d %d; the last one gives the reward (duelist %d, variant %d)"
+                " missing %d/%d; common t=%u missing %d/%d; opponent share %d percent\n", lvl, chs[0], chs[1],
                 chs[2], d, r, rfal, rtot, t, cfal, ctot, pct);
         last_ch = chs[2];
         last_rf = rfal;
@@ -415,7 +415,7 @@ void ygo_premios_dioses_tick(uint32_t scr)
         static uint32_t dicho;
         if (rew != s_dios_hecho && dicho != rew) {
             dicho = rew;
-            fprintf(stderr, "[PREMIOS] dioses: sin cartel, pantalla %08X premio %08X objeto %08X\n", scr, rew, o);
+            fprintf(stderr, "[REWARDS] gods: no sign, screen %08X reward %08X object %08X\n", scr, rew, o);
         }
         return;
     }
@@ -425,7 +425,7 @@ void ygo_premios_dioses_tick(uint32_t scr)
         static uint32_t dicho2;
         if (dicho2 != rew) {
             dicho2 = rew;
-            fprintf(stderr, "[PREMIOS] dioses: sin cartel, %u cartas, marcado %d\n", n, sel);
+            fprintf(stderr, "[REWARDS] gods: no sign, %u cards, selected %d\n", n, sel);
         }
         return;
     }
@@ -446,7 +446,7 @@ void ygo_premios_dioses_tick(uint32_t scr)
         }
     }
     if (sel != last_sel || nue[0] != last_n[0] || nue[1] != last_n[1] || nue[2] != last_n[2]) {
-        fprintf(stderr, "[PREMIOS] dioses: %u cartas cada uno, nuevas Obelisco %d Slifer %d Ra %d, marcado %d\n", n,
+        fprintf(stderr, "[REWARDS] gods: %u cards each, new Obelisk %d Slifer %d Ra %d, selected %d\n", n,
                 nue[0], nue[1], nue[2], sel);
         last_sel = sel;
         for (g = 0; g < 3u; ++g)

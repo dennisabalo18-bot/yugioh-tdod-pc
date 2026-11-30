@@ -51,10 +51,10 @@ static int distinto(const float *a, const float *b)
 static void camaras(uint32_t b, int ma, int md)
 {
     int i, j;
-    fprintf(stderr, "[ESCALA] batalla: modelo atacante %d, atacado %d\n", ma, md);
+    fprintf(stderr, "[SCALE] battle: attacker model %d, target %d\n", ma, md);
     for (i = 0; i < 6; ++i) {
         uint32_t c = b + 0x20u + (uint32_t)i * 0x4Cu;
-        fprintf(stderr, "[ESCALA]   camara %d:", i);
+        fprintf(stderr, "[SCALE]   camera %d:", i);
         for (j = 0; j < 19; ++j)
             fprintf(stderr, " %.3f", MEMF(c + (uint32_t)j * 4u));
         fprintf(stderr, "\n");
@@ -116,10 +116,10 @@ void sub_001E62D0(void)
     s_vistos[i].obj = obj;
     memcpy(s_vistos[i].v, v, sizeof v);
     if (obj)
-        fprintf(stderr, "[ESCALA] desde %08X obj %08X escala %.3f %.3f %.3f pos %.2f %.2f %.2f rot %.1f %.1f %.1f"
-                " (batalla %d y %d)\n", ret, obj, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], ma, md);
+        fprintf(stderr, "[SCALE] from %08X obj %08X scale %.3f %.3f %.3f pos %.2f %.2f %.2f rot %.1f %.1f %.1f"
+                " (battle %d and %d)\n", ret, obj, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], ma, md);
     else
-        fprintf(stderr, "[ESCALA] desde %08X escala %.3f %.3f %.3f (batalla %d y %d)\n",
+        fprintf(stderr, "[SCALE] from %08X scale %.3f %.3f %.3f (battle %d and %d)\n",
                 ret, v[0], v[1], v[2], ma, md);
     ++s_lineas;
 }

@@ -84,7 +84,7 @@ emulator.
 Yu-Gi-Oh Port\
   Yu-Gi-Oh.exe            the game
   Configuración.exe       settings, profiles, backups, updates
-  Instalar juego desde ISO.bat   extracts your game ISO into Game\
+  Install game from ISO.bat   extracts your game ISO into Game\
   Game\                   ← your Xbox game goes here (default.xbe ...)
   Mods-Extras\            ← the Google Drive zips land here
   Herramientas\           extract-xiso
@@ -92,7 +92,7 @@ Yu-Gi-Oh Port\
 
 1. Download `YuGiOh-TDOD-PC.zip` from **Releases** and unzip it.
 2. Put your game (European version) in `Game\`: drag your Xbox ISO onto
-   `Instalar juego desde ISO.bat`, or copy the already extracted files there
+   `Install game from ISO.bat`, or copy the already extracted files there
    (a folder inside it is fine).
 3. Download `YuGiOh-Contenido.zip` (and the optional ones you want) and unzip
    each one **into the `Yu-Gi-Oh Port` folder** (the one with `Yu-Gi-Oh.exe`;
@@ -129,6 +129,45 @@ Python 3 (Pillow, NumPy), your own copy of the game (PAL).
    `cmake --build ygo-apex\build --config Release`.
    The launcher: `tools\launcher\compilar.ps1`. The player's folder and the
    zips: `tools\armar_paquete.ps1`.
+
+### Source map
+
+The source file names are Spanish (they stay that way so the history keeps
+working); the debug log (`Yu-Gi-Oh.log`) and most code comments are in
+English. What each file in `ygo-apex\src\` does:
+
+| File | What it is |
+|---|---|
+| `main.c` | entry point, XBE loading, crash handler |
+| `recomp_manual.c`, `fatal.c` | hand-written overrides of game functions, the game's fatal exits |
+| `raton.c`, `onda.c`, `raton_guante.h` | mouse (*ratón*) control everywhere, click ripple, the glove pointer |
+| `mando_directo.c`, `vibracion.c` | controllers, rumble (*vibración*) |
+| `buscar_cursor.c` | bring-up tool to find the game's cursor variables |
+| `cartas.c` | the card mod: new cards (*cartas*) with names, texts, art and effects |
+| `carta_as.c`, `cadena.c`, `danio.c`, `rayo.c` | duel effects: ace-card (*as*) entrance, numbered chain (*cadena*), damage (*daño*) numbers, attack step |
+| `mascota.c` | 3D duel mascots (*mascotas*) |
+| `fundas.c`, `tapete_fx.c` | card sleeves (*fundas*), playmat (*tapete*) light |
+| `auto.c` | AUTO button in the duel |
+| `prestado.c` | "Try this deck": play with an opponent's deck (*prestado* = borrowed) |
+| `perfil.c`, `estadisticas.c` | the Profile (*Perfil*) screen and its duel statistics |
+| `perfil_dir.c` | player profiles and per-slot (*ranura*) folders under `Partidas\` (saves) |
+| `guardado.c` | auto-save (*guardado*) after duels, save backups |
+| `premios.c`, `premios_extra.c` | reward (*premios*) help signs and reward options |
+| `cartel.c`, `buscador.c` | small signs (*carteles*) over the game, the Library search (*buscador*) |
+| `fuente.c`, `fuente_titulo.c` | drawing text with the game's own font (*fuente*) |
+| `capas.c` | recording mode: our panels drawn into the game picture (for OBS) |
+| `f2_idiomas.c` | the F2 settings menu in 6 languages (*idiomas*) |
+| `voces.c` | Latin American Spanish duel voices (*voces*) |
+| `videos.c` | the game's movie player |
+| `nombres.c` | guard on the game's shared name table (*nombres*) |
+| `mods_carpeta.c` | the `Mods-Extras\` folder (*carpeta* = folder) |
+| `caja_negra.c` | duel "black box" (*caja negra*): recent events dumped on errors |
+| `diag_*.c` | diagnostics: loading times (*carga*), memory, 3D object scale (*escala*) |
+| `zlib_nativo.c`, `png_nativo.c`, `d3dx_nativo.c`, `sem_nativo.c` | native (*nativo*) PC replacements for slow game code: inflate, PNG, D3DX, semaphores |
+
+Common words: *partida* = saved game, *ranura* = save slot, *duelo* = duel,
+*mazo* = deck, *cofre* = card chest, *rival/oponente* = opponent, *ajustes* =
+settings, *registro* = log.
 
 `ESTADO.md` is the working log (in Spanish).
 
@@ -187,7 +226,7 @@ emulador.
 Yu-Gi-Oh Port\
   Yu-Gi-Oh.exe            el juego
   Configuración.exe       ajustes, perfiles, respaldos, actualizaciones
-  Instalar juego desde ISO.bat   saca el juego de tu ISO a Game\
+  Install game from ISO.bat   saca el juego de tu ISO a Game\
   Game\                   ← acá va tu juego de Xbox (default.xbe ...)
   Mods-Extras\            ← acá caen los zip de Google Drive
   Herramientas\           extract-xiso
@@ -195,7 +234,7 @@ Yu-Gi-Oh Port\
 
 1. Bajá `YuGiOh-TDOD-PC.zip` de **Releases** y descomprimilo.
 2. Poné tu juego (versión europea) en `Game\`: arrastrá tu ISO de Xbox sobre
-   `Instalar juego desde ISO.bat`, o copiá ahí los archivos ya descomprimidos
+   `Install game from ISO.bat`, o copiá ahí los archivos ya descomprimidos
    (puede ir dentro de otra carpeta).
 3. Bajá `YuGiOh-Contenido.zip` (y los opcionales que quieras) y descomprimí
    cada uno **adentro de la carpeta `Yu-Gi-Oh Port`** (la que tiene

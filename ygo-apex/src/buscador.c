@@ -457,7 +457,7 @@ fin:
     if (dec)
         IWICBitmapDecoder_Release(dec);
     if (!ok)
-        fprintf(stderr, "[BUSCADOR] no se pudo leer %ls\n", p);
+        fprintf(stderr, "[SEARCH] could not read %ls\n", p);
     return ok;
 }
 
@@ -956,7 +956,7 @@ static DWORD WINAPI buscador_thread(LPVOID unused)
     leer_recurso("lupa_luz.png", &s_lupa_luz);
     leer_recurso("iconos.png", &s_iconos);
     leer_recurso("minis.png", &s_minis);
-    fprintf(stderr, "[BUSCADOR] listo (panel %dx%d, miniaturas %dx%d)\n", s_panel.w, s_panel.h, s_minis.w, s_minis.h);
+    fprintf(stderr, "[SEARCH] ready (panel %dx%d, thumbnails %dx%d)\n", s_panel.w, s_panel.h, s_minis.w, s_minis.h);
     fflush(stderr);
     for (;;) {
         MSG m;
@@ -1137,7 +1137,7 @@ static void cerrar(void)
     s_arrastre = 0;
     s_sobre = Z_NADA;
     cambio();
-    fprintf(stderr, "[BUSCADOR] cerrado\n");
+    fprintf(stderr, "[SEARCH] closed\n");
     fflush(stderr);
 }
 
@@ -1148,7 +1148,7 @@ static void abrir(void)
     s_sobre = Z_NADA;
     buscar();
     cambio();
-    fprintf(stderr, "[BUSCADOR] abierto\n");
+    fprintf(stderr, "[SEARCH] opened\n");
     fflush(stderr);
 }
 
@@ -1311,7 +1311,7 @@ int ygo_buscador_raton(int over, float gx, float gy, int clic, LONG rueda)
             int i = s_lista0 + fila;
             cambia = 0;
             if (fila >= 0 && i < s_nres) {
-                fprintf(stderr, "[BUSCADOR] ir al lugar %d (carta k %u)\n", s_res[i],
+                fprintf(stderr, "[SEARCH] go to place %d (card k %u)\n", s_res[i],
                         MEM16(LISTA + 2u * (uint32_t)s_res[i]));
                 fflush(stderr);
                 ygo_biblioteca_ir(s_res[i]);

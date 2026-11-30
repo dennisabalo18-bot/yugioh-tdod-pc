@@ -91,8 +91,8 @@ void sub_000D8790(void)
         else if (s_mostrada)
             s_saltar = 1;
     }
-    fprintf(stderr, "[CADENA] %u: panel %08X flag %u (%u eslabones)%s\n", s_cuadro, lista, flag,
-            MEM16(CADENA_N), s_saltar ? " -> no se muestra (ya se vio)" : "");
+    fprintf(stderr, "[CHAIN] %u: panel %08X flag %u (%u links)%s\n", s_cuadro, lista, flag,
+            MEM16(CADENA_N), s_saltar ? " -> not shown (already seen)" : "");
     sub_000D8790_pad();
 }
 
@@ -479,7 +479,7 @@ static void numeros(void)
             t[0] = 0;
         if (n == 0u)
             s_mostrada = 0;
-        fprintf(stderr, "[CADENA] %u: la cadena tiene %u eslabones (66BF9A %u):%s\n", s_cuadro, n, MEM16(0x0066BF9Au), t);
+        fprintf(stderr, "[CHAIN] %u: the chain has %u links (66BF9A %u):%s\n", s_cuadro, n, MEM16(0x0066BF9Au), t);
         s_visto_n = (uint16_t)n;
     }
     for (i = 0; i < LUGARES; i++) {

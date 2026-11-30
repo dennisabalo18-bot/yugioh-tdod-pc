@@ -217,7 +217,7 @@ static void voice_thread_body(void)
         n = InterlockedExchange(&s_want, -1);
         if (n == -1 && playing >= 0 && s_ask_line == playing && s_ask_calls >= VOZ_SEGUIDO
             && GetTickCount64() - (ULONGLONG)s_ask_seen > VOZ_CERRADO) {
-            fprintf(stderr, "[VOZ] %ld: el globo se cerró solo\n", playing);
+            fprintf(stderr, "[VOICE] %ld: the balloon closed by itself\n", playing);
             n = VOZ_STOP;
         }
         if (n == -1)
@@ -240,7 +240,7 @@ static void voice_thread_body(void)
             mciSendStringW(L"close ygovoz", NULL, 0, NULL);
         if (n == VOZ_STOP) {
             if (playing >= 0) {
-                fprintf(stderr, "[VOZ] %ld: voz desvanecida\n", playing);
+                fprintf(stderr, "[VOICE] %ld: voice faded out\n", playing);
                 fflush(stderr);
             }
             playing = -1;
@@ -256,7 +256,7 @@ static void voice_thread_body(void)
             _snwprintf(cmd, MAX_PATH + 64, L"open \"%ls\\%ls%ld.mp3\" type mpegvideo alias ygovoz",
                        s_dir, sub, n);
             if (*sub) {
-                fprintf(stderr, "[VOZ] %ld a %ls (%ld fps)\n", n, vel, (long)s_fps);
+                fprintf(stderr, "[VOICE] %ld at %ls (%ld fps)\n", n, vel, (long)s_fps);
                 fflush(stderr);
             }
             cmd[MAX_PATH + 63] = 0;
@@ -272,7 +272,7 @@ static void voice_thread_body(void)
             if (e) {
                 wchar_t m[128];
                 mciGetErrorStringW(e, m, 128);
-                fprintf(stderr, "[VOZ] %ld.mp3 no se pudo reproducir: %ls\n", n, m);
+                fprintf(stderr, "[VOICE] %ld.mp3 could not be played: %ls\n", n, m);
                 fflush(stderr);
                 mciSendStringW(L"close ygovoz", NULL, 0, NULL);
             } else {
@@ -305,7 +305,7 @@ static void patch_texts(void)
     path[MAX_PATH - 1] = 0;
     f = _wfopen(path, L"rb");
     if (!f) {
-        fprintf(stderr, "[VOZ] sin textos.txt: los textos quedan como estaban\n");
+        fprintf(stderr, "[VOICE] no textos.txt: the texts stay as they were\n");
         return;
     }
     while (fgets(line, sizeof line, f)) {
@@ -321,7 +321,7 @@ static void patch_texts(void)
     }
     fclose(f);
     if (!tab || MEM32(tab) <= LAST + 1u) {
-        fprintf(stderr, "[VOZ] la tabla de textos no es la esperada: sin cambios\n");
+        fprintf(stderr, "[VOICE] the text table is not the expected one: no changes\n");
         return;
     }
     start = base + MEM32(tab + 4u + 4u * FIRST);
@@ -329,7 +329,7 @@ static void patch_texts(void)
     for (n = FIRST; n <= LAST; ++n)
         need += (uint32_t)strlen(text[n] ? text[n] : (const char *)XBOX_PTR(base + MEM32(tab + 4u + 4u * n))) + 1u;
     if (end <= start || need > end - start) {
-        fprintf(stderr, "[VOZ] los textos nuevos no entran (%u de %u bytes): sin cambios\n",
+        fprintf(stderr, "[VOICE] the new texts do not fit (%u of %u bytes): no changes\n",
                 need, end - start);
         return;
     }
@@ -356,7 +356,7 @@ static void patch_texts(void)
         MEM32(tab + 4u + 4u * n) = at - base;
         at += (uint32_t)l;
     }
-    fprintf(stderr, "[VOZ] %u textos en español latino (%u de %u bytes)\n", got, need, end - start);
+    fprintf(stderr, "[VOICE] %u texts in Latin American Spanish (%u of %u bytes)\n", got, need, end - start);
 }
 
 /* ---- Lumis & Umbra: Umbra's mouth (2026-11-20) ------------------------------
@@ -395,7 +395,7 @@ static void boca_umbra(void)
         cmds = MEM32(a + 8u);
         nr = (heads - r) / 8u;
         if (nr != 8u || MEM8(heads) != 4u) {
-            fprintf(stderr, "[VOZ] boca de Umbra: guion %d no es el esperado (%u rects, %u pistas)\n", k_boca[i].s,
+            fprintf(stderr, "[VOICE] Umbra mouth: script %d is not the expected one (%u rects, %u tracks)\n", k_boca[i].s,
                     nr, MEM8(heads));
             continue;
         }
@@ -417,7 +417,7 @@ static void boca_umbra(void)
             k = MEM8(c);
         }
         if (k != 0xFFu || nc > 40u) {
-            fprintf(stderr, "[VOZ] boca de Umbra: guion %d, lista rara (fin %u, %u comandos)\n", k_boca[i].s, k, nc);
+            fprintf(stderr, "[VOICE] Umbra mouth: script %d, odd list (end %u, %u commands)\n", k_boca[i].s, k, nc);
             continue;
         }
         nrects = xbox_HeapAlloc(10u * 8u, 4);
@@ -458,7 +458,7 @@ static void boca_umbra(void)
         MEM8(heads) = 5u;
         s_boca_a[i] = a;
         s_boca_c[i] = nc;
-        fprintf(stderr, "[VOZ] boca de Umbra en el guion %d (%08X): comandos %u -> %u, rects 8 -> 10\n", k_boca[i].s, a,
+        fprintf(stderr, "[VOICE] Umbra mouth in script %d (%08X): commands %u -> %u, rects 8 -> 10\n", k_boca[i].s, a,
                 nc, nc + 5u);
     }
 }
@@ -482,7 +482,7 @@ static void voces_init(void)
         return;
     MultiByteToWideChar(CP_ACP, 0, e, -1, s_dir, MAX_PATH);
     if (GetFileAttributesW(s_dir) == INVALID_FILE_ATTRIBUTES) {
-        fprintf(stderr, "[VOZ] no existe la carpeta YGO_VOCES=%s\n", e);
+        fprintf(stderr, "[VOICE] folder YGO_VOCES=%s does not exist\n", e);
         return;
     }
     s_on = 1;
@@ -519,12 +519,12 @@ void ygo_voz_botones(int a_or_b)
         uint32_t g = (uint32_t)s_globo;
         if (playing >= 0 && now - (ULONGLONG)s_started > VOZ_GRACIA) {
             if (g && s_globo_n == playing && MEM32(g + 0x17C0u) == 2u) {
-                fprintf(stderr, "[VOZ] %ld: globo completo cerrado\n", playing);
+                fprintf(stderr, "[VOICE] %ld: full balloon closed\n", playing);
                 InterlockedExchange(&s_want, VOZ_STOP);
                 SetEvent(s_wake);
                 last_press = 0;
             } else if (last_press && now - last_press <= VOZ_DOBLE) {
-                fprintf(stderr, "[VOZ] doble pulsación\n");
+                fprintf(stderr, "[VOICE] double press\n");
                 InterlockedExchange(&s_want, VOZ_STOP);
                 SetEvent(s_wake);
                 last_press = 0;
@@ -547,7 +547,7 @@ static void voice_for(uint32_t lang, uint32_t n)
     now = GetTickCount64();
     if (n != last || now - seen > 2000u) {
         if (last != ~0u)
-            fprintf(stderr, "[VOZ]   (%u pedido %u veces en %llu ms)\n", last, calls,
+            fprintf(stderr, "[VOICE]   (%u requested %u times in %llu ms)\n", last, calls,
                     (unsigned long long)(seen - first));
         calls = 0;
         first = now;
@@ -556,7 +556,7 @@ static void voice_for(uint32_t lang, uint32_t n)
         _snwprintf(p, MAX_PATH, L"%ls\\%u.mp3", s_dir, n);
         p[MAX_PATH - 1] = 0;
         has = GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES;
-        fprintf(stderr, "[VOZ] texto %u%s\n", n, has ? "" : " (sin audio)");
+        fprintf(stderr, "[VOICE] text %u%s\n", n, has ? "" : " (no audio)");
         fflush(stderr);
         if (has && !s_mudo) {
             InterlockedExchange64(&s_started, (LONG64)now);

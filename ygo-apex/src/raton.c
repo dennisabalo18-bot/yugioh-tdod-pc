@@ -822,7 +822,7 @@ void sub_000F85F0(void)
         ;
     if (i == nseen && nseen < 64) {
         seen[nseen++] = ret;
-        fprintf(stderr, "[RATON] move-to from %08X obj %08X args %08X %08X%s\n", ret, obj,
+        fprintf(stderr, "[MOUSE] move-to from %08X obj %08X args %08X %08X%s\n", ret, obj,
                 MEM32(g_esp + 4), MEM32(g_esp + 8), obj == s_gobj ? " (the cursor glove)" : "");
         fflush(stderr);
     }
@@ -1052,7 +1052,7 @@ void sub_00092FA0(void)
             if (was[1] == (uint32_t)s_want_z && was[2] == (uint32_t)s_want_q
                     && was[0] == (uint32_t)s_want_p && logged < 60) {
                 logged++;
-                fprintf(stderr, "[RATON] the game moved the cursor p%u z%u i%u -> p%u z%u i%u\n",
+                fprintf(stderr, "[MOUSE] the game moved the cursor p%u z%u i%u -> p%u z%u i%u\n",
                         was[0], was[1], was[2], c[0], c[1], c[2]);
             }
             memcpy(was, c, sizeof c);
@@ -1157,7 +1157,7 @@ void sub_00092E20(void)
             }
             g_ebx = sb; g_esi = si; g_edi = di;
             s_pick_bad = seq;
-            fprintf(stderr, "[RATON] target: p%d z%d i%d not a choice here (mask %08X)\n", p, z, q, mask);
+            fprintf(stderr, "[MOUSE] target: p%d z%d i%d not a choice here (mask %08X)\n", p, z, q, mask);
             fflush(stderr);
         }
     }
@@ -1217,7 +1217,7 @@ static void boost_start(const char *why)
     if (InterlockedExchange(&s_boost, 1) == 0) {
         if (xbox_Speed() == 1u)
             xbox_SpeedSet(BOOST_SPEED);
-        fprintf(stderr, "[RATON] fast play on (%s)\n", why);
+        fprintf(stderr, "[MOUSE] fast play on (%s)\n", why);
         fflush(stderr);
     }
 }
@@ -1227,7 +1227,7 @@ static void boost_stop(const char *why)
     if (InterlockedExchange(&s_boost, 0) == 1) {
         if (xbox_Speed() == BOOST_SPEED)
             xbox_SpeedSet(1u);
-        fprintf(stderr, "[RATON] fast play off (%s)\n", why);
+        fprintf(stderr, "[MOUSE] fast play off (%s)\n", why);
         fflush(stderr);
     }
 }
@@ -1265,7 +1265,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
                 || n->Gamepad.sThumbRX || n->Gamepad.sThumbRY) {
             if (t - said_at >= 1000u) {
                 said_at = t;
-                fprintf(stderr, "[RATON] field: direction input dropped (buttons %04X, left %d,%d,"
+                fprintf(stderr, "[MOUSE] field: direction input dropped (buttons %04X, left %d,%d,"
                         " right %d,%d)\n", n->Gamepad.wButtons & dirs,
                         n->Gamepad.sThumbLX, n->Gamepad.sThumbLY,
                         n->Gamepad.sThumbRX, n->Gamepad.sThumbRY);
@@ -1275,7 +1275,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
             n->Gamepad.sThumbRX = n->Gamepad.sThumbRY = 0;
         }
         if ((s_held & dirs) && !s_held_wheel) {
-            fprintf(stderr, "[RATON] field: our own d-pad press %04X dropped\n", s_held);
+            fprintf(stderr, "[MOUSE] field: our own d-pad press %04X dropped\n", s_held);
             s_held = 0;
         }
     }
@@ -1295,7 +1295,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
                 have = 1;
                 wp = s.player; wz = s.zone; wq = s.square;
                 moved = 1;
-                fprintf(stderr, "[RATON] hover game %.0f,%.0f -> p%d z%d i%d (hand %d), cursor was p%u z%u i%u\n",
+                fprintf(stderr, "[MOUSE] hover game %.0f,%.0f -> p%d z%d i%d (hand %d), cursor was p%u z%u i%u\n",
                         gx, gy, wp, wz, wq, hand_count(0),
                         MEM32(CUR_PLAYER), MEM32(CUR_ZONE), MEM32(CUR_SQUARE));
             }
@@ -1314,19 +1314,19 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
             int my_hand = on && have && wp == 0 && wz == 11 && !quiet;
             int rdown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
             if (ledge && quiet) {
-                fprintf(stderr, "[RATON] field click ignored (card info just closed)\n");
+                fprintf(stderr, "[MOUSE] field click ignored (card info just closed)\n");
                 fflush(stderr);
             } else if (ledge && !on) {
                 /* 2026-11-17: off every square (the middle of the field,
                  * the life points...) a click does nothing */
-                fprintf(stderr, "[RATON] field click game %.0f,%.0f off the squares, nothing\n", gx, gy);
+                fprintf(stderr, "[MOUSE] field click game %.0f,%.0f off the squares, nothing\n", gx, gy);
                 fflush(stderr);
             } else if (ledge) {
                 click_pending = 1;
                 click_at = t;
                 if (on && have && wp == 0 && (wz == 0 || wz == 5))
                     boost_start("square chosen");   /* where a card goes */
-                fprintf(stderr, "[RATON] field click game %.0f,%.0f -> want p%d z%d i%d,"
+                fprintf(stderr, "[MOUSE] field click game %.0f,%.0f -> want p%d z%d i%d,"
                         " cursor p%u z%u i%u, hand %d%s\n", gx, gy, wp, wz, wq,
                         MEM32(CUR_PLAYER), MEM32(CUR_ZONE), MEM32(CUR_SQUARE), hand_count(0),
                         my_hand ? " (hand card)" : "");
@@ -1341,7 +1341,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
                     click_at = t;
                     s_auto_at = GetTickCount64();
                     s_auto = AUTO_SET;
-                    fprintf(stderr, "[RATON] field right click on hand card %d -> set\n", wq);
+                    fprintf(stderr, "[MOUSE] field right click on hand card %d -> set\n", wq);
                     fflush(stderr);
                 }
             }
@@ -1354,7 +1354,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
                 /* the press seen once per poll for every screen (s_redge) */
                 if (s_redge && !rset && !quiet) {
                     b_until = t + B_HOLD_MS;
-                    fprintf(stderr, "[RATON] field right click -> B (%s)\n",
+                    fprintf(stderr, "[MOUSE] field right click -> B (%s)\n",
                             rdown ? "held" : "quick, from the hook");
                     fflush(stderr);
                 }
@@ -1375,7 +1375,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
                 click_at = t;
                 s_auto_at = GetTickCount64();
                 s_auto = AUTO_INFO;
-                fprintf(stderr, "[RATON] field middle click p%d z%d i%d -> card info\n", wp, wz, wq);
+                fprintf(stderr, "[MOUSE] field middle click p%d z%d i%d -> card info\n", wp, wz, wq);
                 fflush(stderr);
             }
             mwas_down = mdown;
@@ -1391,7 +1391,7 @@ static int field_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
         if (t - s_pick_at < 150u && (!on || s_pick_bad == s_want_seq
                 || (int)MEM32(CUR_PLAYER) != wp || (int)MEM32(CUR_ZONE) != wz
                 || (int)MEM32(CUR_SQUARE) != wq)) {
-            fprintf(stderr, "[RATON] target: click on p%d z%d i%d dropped (cursor p%u z%u i%u)\n",
+            fprintf(stderr, "[MOUSE] target: click on p%d z%d i%d dropped (cursor p%u z%u i%u)\n",
                     wp, wz, wq, MEM32(CUR_PLAYER), MEM32(CUR_ZONE), MEM32(CUR_SQUARE));
             fflush(stderr);
         } else
@@ -1449,7 +1449,7 @@ void sub_000C5710(void)
             MEM16(0x006589E6u) = (uint16_t)(keys | k);
             sub_000C5710_pad();
             MEM16(0x006589E6u) = keys;
-            fprintf(stderr, "[RATON] list buttons: key %02X (button %u)\n", k, b);
+            fprintf(stderr, "[MOUSE] list buttons: key %02X (button %u)\n", k, b);
             fflush(stderr);
             return;
         }
@@ -1468,7 +1468,7 @@ void sub_000C5710(void)
         if (after == before && !edge)
             InterlockedExchangeAdd(&s_list_steps, inj == 0x10 ? 1 : -1);
         else {
-            fprintf(stderr, "[RATON] list: wheel %s -> card %u of %u\n",
+            fprintf(stderr, "[MOUSE] list: wheel %s -> card %u of %u\n",
                     inj == 0x10 ? "on" : "back", after, MEM16(0x006589DCu));
             fflush(stderr);
         }
@@ -1502,7 +1502,7 @@ static int list_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
     if (t - seen > 500u) {
         InterlockedExchange(&s_list_steps, 0);
         InterlockedExchange(&s_list_want, -1);   /* no pick left from a list before */
-        fprintf(stderr, "[RATON] list open (%u cards, step %u)\n",
+        fprintf(stderr, "[MOUSE] list open (%u cards, step %u)\n",
                 MEM16(0x006589DCu), MEM32(0x00658552u) & 0xFFu);
         fflush(stderr);
     }
@@ -1531,14 +1531,14 @@ static int list_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
         InterlockedExchange(&s_list_hover, hv);
         if (over && ledge && hv >= 0) {
             InterlockedExchange(&s_list_want, hv);
-            fprintf(stderr, "[RATON] list click game %.0f,%.0f -> %s\n", gx, gy,
+            fprintf(stderr, "[MOUSE] list click game %.0f,%.0f -> %s\n", gx, gy,
                     abajo >= 0 ? (hv ? "tombstone (bottom bar)" : "Ver carta (bottom bar)") : hv ? "gear" : "magnifier");
             fflush(stderr);
             ledge = 0;
         } else if (over && ledge && abajo >= 0 && (MEM32(0x00658552u) & 0xFFu) == 0u) {
             InterlockedExchange(&s_list_want, abajo);
             a_until = t + PRESS_MS + 15u;
-            fprintf(stderr, "[RATON] list click game %.0f,%.0f -> A, then %s\n", gx, gy,
+            fprintf(stderr, "[MOUSE] list click game %.0f,%.0f -> A, then %s\n", gx, gy,
                     abajo ? "tombstone (bottom bar)" : "Ver carta (bottom bar)");
             fflush(stderr);
             ledge = 0;
@@ -1576,7 +1576,7 @@ static int list_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
             InterlockedExchangeAdd(&s_list_steps, steps);
             hold_from = hold_last = t;
             hold_dir = dir;
-            fprintf(stderr, "[RATON] list click game %.0f,%.0f -> %s (card %u)\n", gx, gy,
+            fprintf(stderr, "[MOUSE] list click game %.0f,%.0f -> %s (card %u)\n", gx, gy,
                     steps == 1 && gx > 540.f ? "next card (arrow)" : dir > 0 ? "cards on" : steps == -1 && gx < 100.f ? "previous card (arrow)" : "cards back",
                     MEM16(0x00658556u));
             fflush(stderr);
@@ -1603,13 +1603,13 @@ static int list_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
             InterlockedExchangeAdd(&s_list_steps, -1);
         } else
             what = "nothing";
-        fprintf(stderr, "[RATON] list click game %.0f,%.0f -> %s (card %u, step %u)\n",
+        fprintf(stderr, "[MOUSE] list click game %.0f,%.0f -> %s (card %u, step %u)\n",
                 gx, gy, what, MEM16(0x00658556u), MEM32(0x00658552u) & 0xFFu);
         fflush(stderr);
     }
     if (over && s_redge) {
         b_until = t + B_HOLD_MS;
-        fprintf(stderr, "[RATON] list right click -> B\n");
+        fprintf(stderr, "[MOUSE] list right click -> B\n");
         fflush(stderr);
     }
     if (t < a_until)
@@ -1713,7 +1713,7 @@ void sub_000920B0(void)
         else if (inj && step == 2u)
             InterlockedExchangeAdd(&s_tl_steps, inj == 0x10 ? -1 : 1);
         if (inj) {
-            fprintf(stderr, "[RATON] target list: step %u key %02X\n", step, inj);
+            fprintf(stderr, "[MOUSE] target list: step %u key %02X\n", step, inj);
             fflush(stderr);
             MEM8(0x006589E6u) = inj;
         }
@@ -1740,7 +1740,7 @@ static int tl_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, flo
     if (t - seen > 500u) {
         InterlockedExchange(&s_tl_steps, 0);
         InterlockedExchange(&s_tl_want, -1);
-        fprintf(stderr, "[RATON] target list open (step %u)\n", step);
+        fprintf(stderr, "[MOUSE] target list open (step %u)\n", step);
         fflush(stderr);
     }
     seen = t;
@@ -1778,12 +1778,12 @@ static int tl_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, flo
             what = "close info";
             InterlockedExchange(&s_tl_want, 2);
         }
-        fprintf(stderr, "[RATON] target list click game %.0f,%.0f -> %s (step %u)\n", gx, gy, what, step);
+        fprintf(stderr, "[MOUSE] target list click game %.0f,%.0f -> %s (step %u)\n", gx, gy, what, step);
         fflush(stderr);
     }
     if (over && s_redge && (step == 3u || step == 0xAu)) {
         InterlockedExchange(&s_tl_want, 3);
-        fprintf(stderr, "[RATON] target list right click -> B (step %u)\n", step);
+        fprintf(stderr, "[MOUSE] target list right click -> B (step %u)\n", step);
         fflush(stderr);
     }
     (void)n;
@@ -1882,7 +1882,7 @@ void sub_00080D40(void)
                     s_cmd_want = cnt - 1;
                     s_cmd_mudo = 1;
                     InterlockedIncrement(&s_cmd_seq);
-                    fprintf(stderr, "[RATON] buttons open on a hand card: button %d of %d marked\n", cnt - 1, cnt);
+                    fprintf(stderr, "[MOUSE] buttons open on a hand card: button %d of %d marked\n", cnt - 1, cnt);
                     fflush(stderr);
                 }
             }
@@ -1926,7 +1926,7 @@ void sub_00080D40(void)
                 } else
                     s_cmd_click = 2;            /* cannot be set: close */
                 s_cmd_click_at = s_cmd_at;
-                fprintf(stderr, "[RATON] hand card %s: offered %04X -> command %d (button %d)\n",
+                fprintf(stderr, "[MOUSE] hand card %s: offered %04X -> command %d (button %d)\n",
                         mode == AUTO_SET ? "set" : mode == AUTO_INFO ? "info" : "main action",
                         mask, c, c >= 0 ? k : -1);
                 fflush(stderr);
@@ -1998,7 +1998,7 @@ void sub_00080D40(void)
     if (inject) {
         MEM8(0x006589E6u) = pressed_was;        /* nobody else sees it */
         if ((MEM32(0x0065F8FCu) & 0xFFu) != 2u) {
-            fprintf(stderr, "[RATON] buttons: %s taken\n", s_cmd_click == 2 ? "B" : "A");
+            fprintf(stderr, "[MOUSE] buttons: %s taken\n", s_cmd_click == 2 ? "B" : "A");
             /* a play (anything but the card's info) runs fast */
             if (s_cmd_click == 1 && inject_cmd != 0)
                 boost_start("play confirmed");
@@ -2049,7 +2049,7 @@ void sub_00048010(void)
             if ((int)MEM32(row + 8) != cnt - 1)    /* refused: the old way */
                 MEM32(row + 8) = (uint32_t)(cnt - 1);
             MEM16(0x0065F8F8u) = (uint16_t)((MEM16(0x0065F8F8u) & ~0x3Cu) | (id << 2));
-            fprintf(stderr, "[RATON] buttons open on a hand card: button %d of %d (command %u) lit from the start\n",
+            fprintf(stderr, "[MOUSE] buttons open on a hand card: button %d of %d (command %u) lit from the start\n",
                     cnt - 1, cnt, id);
             fflush(stderr);
         }
@@ -2111,7 +2111,7 @@ static int cmd_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, fl
                  * (back to the duel, like the right button) */
                 s_cmd_click_at = GetTickCount64();
                 s_cmd_click = best >= 0 ? 1 : 2;
-                fprintf(stderr, "[RATON] buttons click game %.0f,%.0f -> button %d of %u,"
+                fprintf(stderr, "[MOUSE] buttons click game %.0f,%.0f -> button %d of %u,"
                         " chosen %u (command %u, offered %04X); buttons at%s\n", gx, gy, best,
                         MEM32(row + 0xAC), MEM32(row + 8), (MEM16(0x0065F8F8u) >> 2) & 0xFu,
                         MEM16(0x0065F8FAu), where);
@@ -2283,7 +2283,7 @@ static void caja_raton(uint32_t w)
     }
     if (t - s_cb_at > 500u) {
         s_cb_want = s_cb_click = -1;            /* a new box */
-        fprintf(stderr, "[RATON] wheel box: %d lines (%d placed), x %.0f, y %.0f %.0f, marked %u\n", n, got,
+        fprintf(stderr, "[MOUSE] wheel box: %d lines (%d placed), x %.0f, y %.0f %.0f, marked %u\n", n, got,
                 s_cb_x, s_cb_y[0], got > 1 ? s_cb_y[1] : -1.f, MEM32(box + 0xBD8u));
         fflush(stderr);
     }
@@ -2307,7 +2307,7 @@ static void caja_raton(uint32_t w)
     }
     if (s_cb_click >= 0) {
         if (cur == s_cb_click) {
-            fprintf(stderr, "[RATON] wheel box: line %ld answered\n", (long)s_cb_click);
+            fprintf(stderr, "[MOUSE] wheel box: line %ld answered\n", (long)s_cb_click);
             fflush(stderr);
             s_cb_a_until = t + PRESS_MS + 15u;
             s_cb_click = -1;
@@ -2337,7 +2337,7 @@ static int caja_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
     lx = gx;
     ly = gy;
     if (ledge && over) {
-        fprintf(stderr, "[RATON] wheel box click game %.0f,%.0f -> line %d (x %.0f, y %.0f %.0f)\n", gx, gy, best,
+        fprintf(stderr, "[MOUSE] wheel box click game %.0f,%.0f -> line %d (x %.0f, y %.0f %.0f)\n", gx, gy, best,
                 s_cb_x, s_cb_y[0], lines > 1 ? s_cb_y[1] : -1.f);
         fflush(stderr);
         if (best >= 0) {
@@ -2375,7 +2375,7 @@ static void salir_textos(void)
         memcpy((void *)XBOX_PTR(g), k_txt[l], k);
         MEM32(tab + 4u + 4u * TEXTO_SALIR) = g - base;
     }
-    fprintf(stderr, "[RATON] el ícono Duelo vinculado ahora es Salir a Windows\n");
+    fprintf(stderr, "[MOUSE] the linked Duel icon is now Exit to Windows\n");
     fflush(stderr);
 }
 /* 2026-11-20 (the user's capture: "Perfil" in the banner looked pasted on,
@@ -2484,7 +2484,7 @@ void sub_0010C6B0(void)
         saltadas++;
         if (GetTickCount64() - dicho > 2000u) {
             dicho = GetTickCount64();
-            fprintf(stderr, "[RATON] el juego quiso volver a poner el texto %u en el cartel (%u veces): no se lo deja, queda Perfil\n",
+            fprintf(stderr, "[MOUSE] the game tried to put text %u back on the sign (%u times): not allowed, Perfil stays\n",
                     MEM32(g_esp + 4u), saltadas);
             saltadas = 0;
         }
@@ -2515,7 +2515,7 @@ static void cartel_perfil(uint32_t w)
         if (s_cp_id != 0x14u) {         /* no table has a text 20: the fallback plate (perfil.c) */
             static int dicho;
             if (!dicho++) {
-                fprintf(stderr, "[RATON] el cartel no tiene texto 20: queda el cartel de respaldo\n");
+                fprintf(stderr, "[MOUSE] the sign has no text 20: the backup sign stays\n");
                 fflush(stderr);
             }
             puesto = 0;
@@ -2527,7 +2527,7 @@ static void cartel_perfil(uint32_t w)
         cartel_vista(w, 0x14u);         /* "Perfil" comes in and stays */
         cartel_perfil_restaurar();
         s_cp_activo = 1;
-        fprintf(stderr, "[RATON] el cartel dice Perfil (letra del juego, en el texto que queda; icono %u, su texto %u)\n", sel, id);
+        fprintf(stderr, "[MOUSE] the sign says Perfil (game font, in the text that stays; icon %u, its text %u)\n", sel, id);
         fflush(stderr);
         puesto = 1;
         puesto_sel = (int)sel;
@@ -2543,7 +2543,7 @@ static void cartel_perfil(uint32_t w)
         cartel_perfil_restaurar();
         cartel_vista(w, id);            /* the icon's name comes back */
         s_cp_activo = 0;
-        fprintf(stderr, "[RATON] el cartel vuelve a su texto (icono %u)\n", sel);
+        fprintf(stderr, "[MOUSE] the sign goes back to its text (icon %u)\n", sel);
         fflush(stderr);
         puesto = 0;
         puesto_sel = -1;
@@ -2577,7 +2577,7 @@ void sub_0010D6C0(void)
             ygo_guardado_menu(st);      /* guardado.c: a won duel saved here */
         }
         if (st != antes) {
-            fprintf(stderr, "[RATON] wheel state %u -> %u %llu ms\n", antes, st,
+            fprintf(stderr, "[MOUSE] wheel state %u -> %u %llu ms\n", antes, st,
                     (unsigned long long)GetTickCount64());
             fflush(stderr);
             if (st != 0u && st != 1u) {
@@ -2614,7 +2614,7 @@ void sub_0010D6C0(void)
         }
         cuadro_antes = ahora;
         if (ts != ts_antes) {
-            fprintf(stderr, "[RATON] doors state %u -> %u (wheel %u)\n", ts_antes, ts, st);
+            fprintf(stderr, "[MOUSE] doors state %u -> %u (wheel %u)\n", ts_antes, ts, st);
             fflush(stderr);
             ts_antes = ts;
             if (ts == 3u)
@@ -2649,7 +2649,7 @@ void sub_0010D6C0(void)
             } else {
                 ygo_perfil_rendija(1.f);
                 cerrando = 0;
-                fprintf(stderr, "[RATON] doors shut: the Perfil button goes (doors %u, %llu ms after)\n", ts,
+                fprintf(stderr, "[MOUSE] doors shut: the Perfil button goes (doors %u, %llu ms after)\n", ts,
                         (unsigned long long)(ahora - cerrando_at));
                 fflush(stderr);
                 ygo_perfil_fuera();
@@ -2694,7 +2694,7 @@ void sub_0010D6C0(void)
                 s_wh_y[k] = y;
             }
             if (w != s_wh_obj || n != s_wh_n) {
-                fprintf(stderr, "[RATON] wheel %08X: %d icons, first %.0f,%.0f last %.0f,%.0f\n",
+                fprintf(stderr, "[MOUSE] wheel %08X: %d icons, first %.0f,%.0f last %.0f,%.0f\n",
                         w, n, s_wh_x[0], s_wh_y[0], s_wh_x[n - 1], s_wh_y[n - 1]);
                 fflush(stderr);
             }
@@ -2820,7 +2820,7 @@ static int wheel_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, 
         if (ledge) {
             click_pending = best >= 0;
             click_at = t;
-            fprintf(stderr, "[RATON] wheel click game %.0f,%.0f -> icon %d of %d, chosen %u\n",
+            fprintf(stderr, "[MOUSE] wheel click game %.0f,%.0f -> icon %d of %d, chosen %u\n",
                     gx, gy, best, cnt, MEM32(w + 0xA0));
             fflush(stderr);
         }
@@ -2938,7 +2938,7 @@ static int side_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
                 what = "A";
                 a_until = t + PRESS_MS + 15u;
             }
-            fprintf(stderr, "[RATON] arrows click game %.0f,%.0f (screen %d) -> %s\n",
+            fprintf(stderr, "[MOUSE] arrows click game %.0f,%.0f (screen %d) -> %s\n",
                     gx, gy, s_side_state, what);
             fflush(stderr);
         }
@@ -3047,7 +3047,7 @@ static int tri_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, fl
         } else {
             a_until = t + PRESS_MS + 15u;
         }
-        fprintf(stderr, "[RATON] triple click game %.0f,%.0f (state %u, arrows %u) -> %s\n",
+        fprintf(stderr, "[MOUSE] triple click game %.0f,%.0f (state %u, arrows %u) -> %s\n",
                 gx, gy, st, sel, what);
         fflush(stderr);
     }
@@ -3058,7 +3058,7 @@ static int tri_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, fl
             want = -1;                  /* on the level (or past it) */
         } else if (t - want_at > 2000u || st > 1u) {
             if (t - want_at > 2000u)
-                fprintf(stderr, "[RATON] triple: arrows %d not reached (state %u)\n", want, st);
+                fprintf(stderr, "[MOUSE] triple: arrows %d not reached (state %u)\n", want, st);
             want = st > 1u && t - want_at <= 2000u ? want : -1;
         } else if (st != p_st || sel != p_sel || t - p_at > 400u) {
             WORD key = 0;
@@ -3089,7 +3089,7 @@ static int tri_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, fl
         want = TRI_NIVEL;
         want_at = t;
         p_st = 0xFFFFFFFFu;
-        fprintf(stderr, "[RATON] triple: right click -> back to the level\n");
+        fprintf(stderr, "[MOUSE] triple: right click -> back to the level\n");
         fflush(stderr);
     }
     if (rdown && rb)
@@ -3141,7 +3141,7 @@ static int info_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge)
     mouse_a_off(n, t);
     if (over && (ledge || s_redge)) {
         b_until = t + PRESS_MS + 15u;
-        fprintf(stderr, "[RATON] card info: click -> back\n");
+        fprintf(stderr, "[MOUSE] card info: click -> back\n");
         fflush(stderr);
     }
     if (t < b_until)
@@ -3210,10 +3210,10 @@ static void ask_box(int lines, int wait, void (*pad)(void))
              * phase 2 ... que por default este el de arriba del todo"): the
              * phases' box (3 lines, B on the field) opens on its top line */
             if (lines == 3 && MEM16(0x00660B8Au) != 0u) {
-                fprintf(stderr, "[RATON] phases box: top line marked (was %u)\n", MEM16(0x00660B8Au));
+                fprintf(stderr, "[MOUSE] phases box: top line marked (was %u)\n", MEM16(0x00660B8Au));
                 MEM16(0x00660B8Au) = 0;
             }
-            fprintf(stderr, "[RATON] box of %d lines (widget %08X, %u lines), x %.0f, lines y", lines,
+            fprintf(stderr, "[MOUSE] box of %d lines (widget %08X, %u lines), x %.0f, lines y", lines,
                     w, w ? MEM32(w + 0xBC4u) : 0u, s_ask_x);
             for (k = 0; k < got; k++)
                 fprintf(stderr, " %.0f", s_ask_y[k]);
@@ -3246,7 +3246,7 @@ static void ask_box(int lines, int wait, void (*pad)(void))
     pad();
     if (inject) {
         MEM8(0x006589E6u) = was;
-        fprintf(stderr, "[RATON] box: line %ld answered\n", (long)s_ask_click);
+        fprintf(stderr, "[MOUSE] box: line %ld answered\n", (long)s_ask_click);
         fflush(stderr);
         s_ask_click = -1;
     }
@@ -3314,7 +3314,7 @@ static void spin_box(int kind, int waiting, void (*pad)(void))
         if (t - s_sp_at > 500u) {
             InterlockedExchange(&s_sp_steps, 0);
             InterlockedExchange(&s_sp_answer, 0);
-            fprintf(stderr, "[RATON] %s box: shown line at %.0f,%.0f (widget %08X, %u lines), marked %u\n",
+            fprintf(stderr, "[MOUSE] %s box: shown line at %.0f,%.0f (widget %08X, %u lines), marked %u\n",
                     kind == SPIN_LIST ? "list" : "level", x, y, w, w ? MEM32(w + 0xBC4u) : 0u,
                     MEM16(0x00660B8Au));
             fflush(stderr);
@@ -3352,7 +3352,7 @@ static void spin_box(int kind, int waiting, void (*pad)(void))
             if (MEM16(0x00660B8Cu) == 0xFFFFu)
                 MEM16(0x00660B8Cu) = b8c;       /* the widget was moving: again */
             else {
-                fprintf(stderr, "[RATON] %s box: answered %u\n", kind == SPIN_LIST ? "list" : "level",
+                fprintf(stderr, "[MOUSE] %s box: answered %u\n", kind == SPIN_LIST ? "list" : "level",
                         MEM16(0x00660B8Cu));
                 fflush(stderr);
                 InterlockedExchange(&s_sp_answer, 0);
@@ -3404,7 +3404,7 @@ static int spin_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
                 InterlockedExchangeAdd(&s_sp_steps, 1);
             }
         }
-        fprintf(stderr, "[RATON] spin box click game %.0f,%.0f -> %s (line at %.0f,%.0f)\n",
+        fprintf(stderr, "[MOUSE] spin box click game %.0f,%.0f -> %s (line at %.0f,%.0f)\n",
                 gx, gy, what, x, y);
         fflush(stderr);
     }
@@ -3444,7 +3444,7 @@ static int ask_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, fl
     lx = gx;
     ly = gy;
     if (ledge && over) {
-        fprintf(stderr, "[RATON] box click game %.0f,%.0f -> line %d (marker x %.0f, lines y %.0f %.0f %.0f)\n",
+        fprintf(stderr, "[MOUSE] box click game %.0f,%.0f -> line %d (marker x %.0f, lines y %.0f %.0f %.0f)\n",
                 gx, gy, best, s_ask_x, s_ask_y[0], s_ask_y[1], lines > 2 ? s_ask_y[2] : -1.f);
         fflush(stderr);
         if (best >= 0) {
@@ -3491,9 +3491,9 @@ void sub_00090D20(void)
         ULONGLONG t = GetTickCount64();
         if (t - s_coin_at > 500u) {
             s_coin_flip = s_coin_ok = 0;            /* a new toss */
-            fprintf(stderr, "[RATON] coin toss: waiting (side %u)\n", sel);
+            fprintf(stderr, "[MOUSE] coin toss: waiting (side %u)\n", sel);
             fflush(stderr);
-            ygo_caja_nota("moneda: espera la cara (cara %u)", sel);
+            ygo_caja_nota("coin: waiting for the side (side %u)", sel);
         }
         s_coin_at = t;
         if ((s_coin_flip || s_coin_ok) && t - s_coin_cmd_at > 1500u)
@@ -3509,13 +3509,13 @@ void sub_00090D20(void)
         MEM8(0x006589E6u) = was;
         if (s_coin_flip && MEM16(0x00660B8Cu) != sel) {
             InterlockedExchange(&s_coin_flip, 0);
-            fprintf(stderr, "[RATON] coin toss: side %u\n", MEM16(0x00660B8Cu));
+            fprintf(stderr, "[MOUSE] coin toss: side %u\n", MEM16(0x00660B8Cu));
             fflush(stderr);
         } else if (!s_coin_flip && MEM8(0x0065F92Eu) != st) {
             InterlockedExchange(&s_coin_ok, 0);
-            fprintf(stderr, "[RATON] coin toss: side %u called\n", sel);
+            fprintf(stderr, "[MOUSE] coin toss: side %u called\n", sel);
             fflush(stderr);
-            ygo_caja_nota("moneda: elegida la cara %u (el mouse)", sel);
+            ygo_caja_nota("coin: side %u chosen (mouse)", sel);
         }
     }
 }
@@ -3533,7 +3533,7 @@ static int coin_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
         float dx = (gx - 322.f) / 62.f, dy = (gy - 213.f) / 80.f;
         int coin = dx * dx + dy * dy <= 1.f;
         int arrow = fabsf(gy - 224.f) <= 32.f && (fabsf(gx - 225.f) <= 32.f || fabsf(gx - 414.f) <= 32.f);
-        fprintf(stderr, "[RATON] coin toss click game %.0f,%.0f -> %s\n", gx, gy,
+        fprintf(stderr, "[MOUSE] coin toss click game %.0f,%.0f -> %s\n", gx, gy,
                 arrow ? "flip" : coin ? "call" : "nothing");
         fflush(stderr);
         if (arrow || coin) {
@@ -3659,7 +3659,7 @@ static int opt_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, fl
                 what = "row";
         } else if (row >= 0)
             what = "row";
-        fprintf(stderr, "[RATON] options click game %.0f,%.0f -> %s (row %d, marked %ld)\n",
+        fprintf(stderr, "[MOUSE] options click game %.0f,%.0f -> %s (row %d, marked %ld)\n",
                 gx, gy, what, row, (long)s_opt_row);
         fflush(stderr);
     }
@@ -3689,7 +3689,7 @@ static int save_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
                 InterlockedExchange(&s_save_steps, k);
             }
         }
-        fprintf(stderr, "[RATON] save click game %.0f,%.0f -> %s (slot %ld, %+ld)\n",
+        fprintf(stderr, "[MOUSE] save click game %.0f,%.0f -> %s (slot %ld, %+ld)\n",
                 gx, gy, what, (long)cur, (long)k);
         fflush(stderr);
     }
@@ -3855,7 +3855,7 @@ static void deck_keys(int side)
                 MEM32(0x0066DBBCu) |= 0x20000000u;
                 MEM32(0x0066DBB8u) = 0xCu;
                 deck_tick(0x1000009Au);
-                fprintf(stderr, "[RATON] deck: scroll bar, top %d -> %ld (refill)\n", top, (long)want);
+                fprintf(stderr, "[MOUSE] deck: scroll bar, top %d -> %ld (refill)\n", top, (long)want);
                 fflush(stderr);
             }
         } else {
@@ -3905,7 +3905,7 @@ static void deck_keys(int side)
         MEM16(0x0066D1ECu) = 0;
         MEM32(0x0066DBB0u) = 14u;
         s_deck_tab_back = 1;
-        fprintf(stderr, "[RATON] deck: tab %ld (part 1 -> 0, key 14)\n", (long)k);
+        fprintf(stderr, "[MOUSE] deck: tab %ld (part 1 -> 0, key 14)\n", (long)k);
         fflush(stderr);
     } else if (side && part == 1 && s_deck_tab >= 0) {
         /* the deck's two tabs: key 11 flips them (0xDB035) */
@@ -3920,7 +3920,7 @@ static void deck_keys(int side)
         LONG want = s_deck_deck;
         int cur = (int)MEM8(0x0066D1F0u);
         if (cur == want || ++steps > 8) {
-            fprintf(stderr, "[RATON] deck: deck %ld %s (now %d)\n", (long)want,
+            fprintf(stderr, "[MOUSE] deck: deck %ld %s (now %d)\n", (long)want,
                     cur == want ? "reached" : "not reached", cur);
             fflush(stderr);
             InterlockedExchange(&s_deck_deck, -1);
@@ -3937,7 +3937,7 @@ static void deck_keys(int side)
         /* the deck was changed from the deck side: back there (10) */
         InterlockedExchange(&s_deck_back, 0);
         MEM32(0x0066DBB0u) = 10u;
-        fprintf(stderr, "[RATON] deck: back to the deck side\n");
+        fprintf(stderr, "[MOUSE] deck: back to the deck side\n");
         fflush(stderr);
     } else if (!side && part == 1 && r >= 0 && r <= 5
                && (int)MEM16(0x0066DB78u) + r < (int)MEM16(0x0066D1E8u)
@@ -3992,7 +3992,7 @@ static void deck_keys(int side)
             MEM32(0x0066DBB0u) = (uint32_t)key;
             InterlockedExchange(&s_deck_key, -1);
             InterlockedExchange(&s_deck_pick, -1);
-            fprintf(stderr, "[RATON] deck: key %ld (side %d, part %d, row %u, first %u of %u, buttons %u/%u)\n",
+            fprintf(stderr, "[MOUSE] deck: key %ld (side %d, part %d, row %u, first %u of %u, buttons %u/%u)\n",
                     (long)key, side, part, MEM16(0x0066DB76u), MEM16(0x0066DB78u),
                     MEM16(0x0066D1E8u), MEM8(0x0066D1F3u), MEM8(0x0066D1F6u));
             fflush(stderr);
@@ -4020,7 +4020,7 @@ static void deck_run(int side, void (*pad)(void))
         s_deck_tab_back = 0;
     }
     if (key != 0x10u || (int)MEM16(0x0066D1ECu) != part_was) {
-        fprintf(stderr, "[RATON] deck %s: key %u -> part %u (deck %u, side %u, state %u)\n",
+        fprintf(stderr, "[MOUSE] deck %s: key %u -> part %u (deck %u, side %u, state %u)\n",
                 side ? "side" : "chest", key, MEM16(0x0066D1ECu), MEM8(0x0066D1F0u),
                 MEM16(0x0066D1EAu), MEM32(0x0066DBB8u));
         fflush(stderr);
@@ -4037,12 +4037,12 @@ void sub_000ED100(void)
     /* the Target List opening its buttons: the gear, not the magnifier */
     if (s_tl_fila && g_ecx == s_tl_fila && MEM32(g_esp + 4u) == 0u) {
         MEM32(g_esp + 4u) = 1u;
-        fprintf(stderr, "[RATON] target list: buttons open on the gear\n");
+        fprintf(stderr, "[MOUSE] target list: buttons open on the gear\n");
         fflush(stderr);
     }
     if (GetTickCount64() - s_deck_at < 300u) {
         uint32_t self = g_ecx;
-        fprintf(stderr, "[RATON] deck light: button %d animate %u (lit %d of %d, part %u)\n",
+        fprintf(stderr, "[MOUSE] deck light: button %d animate %u (lit %d of %d, part %u)\n",
                 (int)MEM32(g_esp + 4u), MEM32(g_esp + 8u) & 0xFFu,
                 (int)MEM32(self + 8u), (int)MEM32(self + 0xACu), MEM16(0x0066D1ECu));
         fflush(stderr);
@@ -4138,7 +4138,7 @@ static int bar_drag(const ScrollBar *b, const char *who, int ledge, int over, fl
     if (ledge && over && gx >= b->x - 10.f && gx <= b->x + 18.f
             && gy >= b->y0 - 10.f && gy <= b->y0 + b->len + 10.f) {
         *dragging = 1;
-        fprintf(stderr, "[RATON] %s: scroll bar grabbed at %.0f,%.0f (bar x %.1f, y %.1f, length %.0f, thumb %.0f, rows %d, shown %d)\n",
+        fprintf(stderr, "[MOUSE] %s: scroll bar grabbed at %.0f,%.0f (bar x %.1f, y %.1f, length %.0f, thumb %.0f, rows %d, shown %d)\n",
                 who, gx, gy, b->x, b->y0, b->len, b->thumb, b->rows, b->shown);
         fflush(stderr);
     }
@@ -4336,7 +4336,7 @@ static int deck_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
             what = side ? "Nada" : "Cartas nuevas";
             deck_send(15, -1, t);
         }
-        fprintf(stderr, "[RATON] deck click game %.0f,%.0f -> %s (part %d, side %d, row %ld, cell %lx, tab %ld, button %ld)\n",
+        fprintf(stderr, "[MOUSE] deck click game %.0f,%.0f -> %s (part %d, side %d, row %ld, cell %lx, tab %ld, button %ld)\n",
                 gx, gy, what, part, side, (long)row, (long)cell, (long)tab, (long)btn);
         fflush(stderr);
     }
@@ -4349,7 +4349,7 @@ static int deck_pointer(XBOX_INPUT_STATE *n, ULONGLONG t, int over, int ledge, f
          * clicked in the list passes through it */
         if (over && s_redge && (part != 0 || side || !s_deck_tab_back)) {
             deck_send(13, -1, t);
-            fprintf(stderr, "[RATON] deck right click -> back (part %d)\n", part);
+            fprintf(stderr, "[MOUSE] deck right click -> back (part %d)\n", part);
             fflush(stderr);
         }
     }
@@ -4474,7 +4474,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             n->Gamepad.bAnalogButtons[XBOX_BUTTON_A] = 0;
             if (!said_a) {
                 said_a = 1;
-                fprintf(stderr, "[RATON] left press began on screen %d, now %d: its A stays out\n", a_scr, scr);
+                fprintf(stderr, "[MOUSE] left press began on screen %d, now %d: its A stays out\n", a_scr, scr);
                 fflush(stderr);
             }
         }
@@ -4482,7 +4482,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             n->Gamepad.bAnalogButtons[XBOX_BUTTON_B] = 0;
             if (!said_b) {
                 said_b = 1;
-                fprintf(stderr, "[RATON] right press began on screen %d, now %d: its B stays out\n", b_scr, scr);
+                fprintf(stderr, "[MOUSE] right press began on screen %d, now %d: its B stays out\n", b_scr, scr);
                 fflush(stderr);
             }
         }
@@ -4500,7 +4500,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
         extern int ygo_voz_globo_arriba(void);
         if (over && ledge && ygo_voz_globo_arriba()) {
             s_voz_until = t + PRESS_MS + 15u;
-            fprintf(stderr, "[RATON] click on a voice line's balloon -> A\n");
+            fprintf(stderr, "[MOUSE] click on a voice line's balloon -> A\n");
             fflush(stderr);
             ledge = 0;
         }
@@ -4598,7 +4598,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             if (ledge && item >= 0) {
                 InterlockedExchange(&s_dlg_want, item);
                 dlg_click = item;
-                fprintf(stderr, "[RATON] library box: click %s\n", item ? "Cancelar" : "Aceptar");
+                fprintf(stderr, "[MOUSE] library box: click %s\n", item ? "Cancel" : "OK");
                 fflush(stderr);
             }
             if (dlg_click >= 0 && MEM8(0x0066E688u) == (uint32_t)dlg_click) {
@@ -4652,11 +4652,11 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
                 } else if (item >= 0) {
                     InterlockedExchange(&s_btn_want, item);
                     btn_click = item;
-                    fprintf(stderr, "[RATON] library card: click button %ld at %.1f,%.1f\n",
+                    fprintf(stderr, "[MOUSE] library card: click button %ld at %.1f,%.1f\n",
                             (long)item, gx, gy);
                     fflush(stderr);
                 } else {
-                    fprintf(stderr, "[RATON] library card: click off the buttons at %.1f,%.1f (mode %u)\n",
+                    fprintf(stderr, "[MOUSE] library card: click off the buttons at %.1f,%.1f (mode %u)\n",
                             gx, gy, MEM16(0x0066E684u));
                     fflush(stderr);
                 }
@@ -4758,7 +4758,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             s_lib_open_at = t;
             InterlockedExchange(&s_lib_open, hit);
             click_want = -1;
-            fprintf(stderr, "[RATON] library: click card col %ld row %ld\n",
+            fprintf(stderr, "[MOUSE] library: click card col %ld row %ld\n",
                     (long)(hit & 0xFF), (long)(hit >> 8));
             fflush(stderr);
         }
@@ -4819,7 +4819,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             int on = gx >= 152.f && gx <= 488.f && gy >= 361.f && gy <= 398.f;
             if (on)
                 st_until = t + PRESS_MS + 15u;
-            fprintf(stderr, "[RATON] press start: click (%.0f,%.0f)%s\n", gx, gy,
+            fprintf(stderr, "[MOUSE] press start: click (%.0f,%.0f)%s\n", gx, gy,
                     on ? " on the text" : ", nothing");
             fflush(stderr);
         }
@@ -4857,12 +4857,12 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             InterlockedExchange(&s_title_want, opt);
         if (ledge && opt >= 0) {
             ta_until = t + PRESS_MS + 15u;
-            fprintf(stderr, "[RATON] title: click %s (%.0f,%.0f) %llu ms (pressed %lld ms before)\n",
-                    opt == 0 ? "Nueva partida" : "Cargar partida", gx, gy, (unsigned long long)t,
+            fprintf(stderr, "[MOUSE] title: click %s (%.0f,%.0f) %llu ms (pressed %lld ms before)\n",
+                    opt == 0 ? "New game" : "Load game", gx, gy, (unsigned long long)t,
                     (long long)(t - s_lpress_at));
             fflush(stderr);
         } else if (ledge && over) {
-            fprintf(stderr, "[RATON] title: click off the options (%.0f,%.0f), nothing\n", gx, gy);
+            fprintf(stderr, "[MOUSE] title: click off the options (%.0f,%.0f), nothing\n", gx, gy);
             fflush(stderr);
         }
         if (t < ta_until)
@@ -4907,7 +4907,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
             ly = gy;
             if (ledge && hv >= 0) {
                 InterlockedExchange(&s_name_btn, hv);
-                fprintf(stderr, "[RATON] name: click button %ld\n", (long)hv);
+                fprintf(stderr, "[MOUSE] name: click button %ld\n", (long)hv);
                 fflush(stderr);
             }
         }
@@ -5064,12 +5064,12 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
                 click_pending = 0;
                 a_until = t + PRESS_MS + 15u;
             }
-            fprintf(stderr, "[RATON] click game %.0f,%.0f%s; game fingertip %.0f,%.0f"
+            fprintf(stderr, "[MOUSE] click game %.0f,%.0f%s; game fingertip %.0f,%.0f"
                     " (gloves %ld, moves %ld, places %d)\n",
                     gx, gy, xbox_VideoWidescreen() ? " (16:9)" : " (4:3)",
                     s_gx, s_gy, (long)s_ngloves, (long)s_moves, s_npl);
             fflush(stderr);
-            ygo_caja_toque(); ygo_caja_nota("clic %.0f,%.0f (dedo del juego %.0f,%.0f)", gx, gy, s_gx, s_gy);
+            ygo_caja_toque(); ygo_caja_nota("click %.0f,%.0f (game finger %.0f,%.0f)", gx, gy, s_gx, s_gy);
         }
         /* 03:5x (the user: "si moves y apretas el segundo click no te lo
          * hace"): moving the mouse here walks the game's glove with the
@@ -5098,7 +5098,7 @@ static void pointer_mode(XBOX_INPUT_STATE *n, ULONGLONG t)
         click_pending = 0;
         a_until = t + PRESS_MS + 15u;
         if (walk_click) {
-            fprintf(stderr, "[RATON] click game: A %llu ms after the click (the glove %s)\n",
+            fprintf(stderr, "[MOUSE] click game: A %llu ms after the click (the glove %s)\n",
                     (unsigned long long)(t - click_at), idle ? "got there" : "still on its way");
             fflush(stderr);
         }
@@ -5282,7 +5282,7 @@ static void type_poll(ULONGLONG t)
         int down = (GetAsyncKeyState(VK_RETURN) & 0x8000) != 0;
         if (down && !was[VK_RETURN]) {
             InterlockedExchange(&s_name_finish, 1);
-            fprintf(stderr, "[RATON] name: Enter -> finish\n");
+            fprintf(stderr, "[MOUSE] name: Enter -> finish\n");
             fflush(stderr);
         }
         was[VK_RETURN] = (unsigned char)down;
@@ -5328,7 +5328,7 @@ static void type_poll(ULONGLONG t)
             }
             if (c) {
                 type_push((unsigned char)c);
-                fprintf(stderr, "[RATON] name: typed %s0x%02X\n", c == 8 ? "delete " : "", c);
+                fprintf(stderr, "[MOUSE] name: typed %s0x%02X\n", c == 8 ? "delete " : "", c);
                 fflush(stderr);
             }
         }
@@ -5366,7 +5366,7 @@ static void name_cursor_to(uint32_t obj, unsigned c)
                     PUSH32(g_esp, 0x00111538u);
                     sub_001102A0();             /* ret 8 */
                     g_esp = sp;
-                    fprintf(stderr, "[RATON] name: cursor to page %d row %d col %d (state %u)\n",
+                    fprintf(stderr, "[MOUSE] name: cursor to page %d row %d col %d (state %u)\n",
                             p, row, col, MEM32(obj + 0x168));
                     return;
                 }
@@ -5457,7 +5457,7 @@ void sub_00110FD0(void)
 
     if (MEM32(obj + 0x168) == 3u && b < 0 && typed > 0) {
         name_keys(obj, 0x100u);                         /* up: to the letters */
-        fprintf(stderr, "[RATON] name: back to the letters (state %u)\n", MEM32(obj + 0x168));
+        fprintf(stderr, "[MOUSE] name: back to the letters (state %u)\n", MEM32(obj + 0x168));
         fflush(stderr);
         return;
     }
@@ -5477,7 +5477,7 @@ void sub_00110FD0(void)
             name_button_to(obj, want, 0);
         if (b >= 0)
             InterlockedCompareExchange(&s_name_btn, b, -1);   /* its A next frame */
-        fprintf(stderr, "[RATON] name: to the buttons, button %d (state %u)\n",
+        fprintf(stderr, "[MOUSE] name: to the buttons, button %d (state %u)\n",
                 want, MEM32(obj + 0x168));
         fflush(stderr);
         return;
@@ -5489,7 +5489,7 @@ void sub_00110FD0(void)
         if (b >= 0) {
             uint32_t opage = MEM32(obj + 0x144);
             name_keys(obj, 2u);                         /* A on the button */
-            fprintf(stderr, "[RATON] name: button %ld by the game: page %u -> %u, state %u\n",
+            fprintf(stderr, "[MOUSE] name: button %ld by the game: page %u -> %u, state %u\n",
                     (long)b, opage, MEM32(obj + 0x144), MEM32(obj + 0x168));
             fflush(stderr);
             return;
@@ -5544,9 +5544,9 @@ void sub_00110FD0(void)
             g_esp = sp;
             MEM32(obj + 0x16C) = 2;
             MEM32(obj + 0x168) = 4;
-            fprintf(stderr, "[RATON] name: finished\n");
+            fprintf(stderr, "[MOUSE] name: finished\n");
         } else
-            fprintf(stderr, "[RATON] name: empty, not finished\n");
+            fprintf(stderr, "[MOUSE] name: empty, not finished\n");
         fflush(stderr);
         g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
         if (ok) {
@@ -5581,7 +5581,7 @@ void sub_001125C0(void)
         static uint32_t last = ~0u;
         if (MEM32(obj + 0x4C) != last) {
             last = MEM32(obj + 0x4C);
-            fprintf(stderr, "[RATON] title: state %u %llu ms\n", last, (unsigned long long)GetTickCount64());
+            fprintf(stderr, "[MOUSE] title: state %u %llu ms\n", last, (unsigned long long)GetTickCount64());
             fflush(stderr);
         }
     }
@@ -5604,7 +5604,7 @@ void sub_001125C0(void)
         if (!cuenta_desde || ahora - cuenta_desde > 5000u)
             cuenta_desde = ahora, cuadros = 0, peor = 0;
         else if (ahora - cuenta_desde >= 1000u) {
-            fprintf(stderr, "[RATON] title menu: %u updates in %llu ms (slowest gap %u ms)\n", cuadros,
+            fprintf(stderr, "[MOUSE] title menu: %u updates in %llu ms (slowest gap %u ms)\n", cuadros,
                     (unsigned long long)(ahora - cuenta_desde), peor);
             fflush(stderr);
             cuenta_desde = ahora;
@@ -5633,7 +5633,7 @@ void sub_001125C0(void)
                         if (f >= 1.f && f <= 640.f && f == f)
                             n += snprintf(line + n, sizeof line - n, " +%02X=%.1f", o, f);
                     }
-                    fprintf(stderr, "[RATON] title piece +%02X %08X:%s\n", k, s, n ? line : " -");
+                    fprintf(stderr, "[MOUSE] title piece +%02X %08X:%s\n", k, s, n ? line : " -");
                 }
                 fflush(stderr);
             }
@@ -5650,7 +5650,7 @@ void sub_001125C0(void)
             sub_00111A10();
             g_esp = sp;
             g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
-            fprintf(stderr, "[RATON] title: hover -> %ld %llu ms\n", (long)want, (unsigned long long)GetTickCount64());
+            fprintf(stderr, "[MOUSE] title: hover -> %ld %llu ms\n", (long)want, (unsigned long long)GetTickCount64());
             fflush(stderr);
         }
         g_ecx = obj;
@@ -5670,7 +5670,7 @@ void sub_0011A400(void)
         static unsigned said;
         if (said < 120) {
             said++;
-            fprintf(stderr, "[RATON] tick from %08X (66DB74 %u 66DB76 %u 66DB78 %u)%s\n",
+            fprintf(stderr, "[MOUSE] tick from %08X (66DB74 %u 66DB76 %u 66DB78 %u)%s\n",
                     ret, MEM16(0x0066DB74u), MEM16(0x0066DB76u), MEM32(0x0066DB78u),
                     GetTickCount64() < s_mute_until ? " muted" : "");
             fflush(stderr);
@@ -5714,7 +5714,7 @@ void sub_0010F790(void)
     s_lib_at = GetTickCount64();
     if (!said) {
         said = 1;
-        fprintf(stderr, "[RATON] library: key handler runs (mode %u)\n", MEM16(0x0066E684u));
+        fprintf(stderr, "[MOUSE] library: key handler runs (mode %u)\n", MEM16(0x0066E684u));
         fflush(stderr);
     }
     /* the exit box (mode 4): the pointer's line marked as the d-pad does
@@ -5760,7 +5760,7 @@ void sub_0010F790(void)
             {
                 static unsigned n;
                 if (n++ < 40) {
-                    fprintf(stderr, "[RATON] library: cursor to col %u row %u (top %u)\n",
+                    fprintf(stderr, "[MOUSE] library: cursor to col %u row %u (top %u)\n",
                             c, r, MEM16(0x0066E690u));
                     fflush(stderr);
                 }
@@ -5802,7 +5802,7 @@ void sub_0010F790(void)
                    && MEM32(0x0066DBB0u) == 0x10u) {
             MEM32(0x0066DBB0u) = 12u;
             InterlockedExchange(&s_lib_open, -1);
-            fprintf(stderr, "[RATON] library: open col %ld row %ld (key A into the game's slot, %llu ms after the click)\n",
+            fprintf(stderr, "[MOUSE] library: open col %ld row %ld (key A into the game's slot, %llu ms after the click)\n",
                     (long)(w & 0xFF), (long)(w >> 8),
                     (unsigned long long)(GetTickCount64() - s_lib_open_at));
             fflush(stderr);
@@ -5881,7 +5881,7 @@ void sub_00038220(void)
             {
                 static unsigned n;
                 if (n++ < 40) {
-                    fprintf(stderr, "[RATON] library: wheel top %d -> %d\n", top, to);
+                    fprintf(stderr, "[MOUSE] library: wheel top %d -> %d\n", top, to);
                     fflush(stderr);
                 }
             }
@@ -5916,7 +5916,7 @@ void sub_001197F0(void)
             static unsigned nt;
             if (nt < 600) {
                 nt++;
-                fprintf(stderr, "[RATON] tick %08X at %llu from %08X lib mode %u col %u row %u top %u%s\n",
+                fprintf(stderr, "[MOUSE] tick %08X at %llu from %08X lib mode %u col %u row %u top %u%s\n",
                         id, (unsigned long long)GetTickCount64(), MEM32(g_esp + 0x14),
                         MEM16(0x0066E684u), MEM16(0x0066E68Cu), MEM16(0x0066E68Eu),
                         MEM16(0x0066E690u), muted ? " muted" : "");
@@ -5926,7 +5926,7 @@ void sub_001197F0(void)
             seen[nseen][0] = ret;
             seen[nseen][1] = id;
             nseen++;
-            fprintf(stderr, "[RATON] sound cmd %X id %08X from %08X (caller's caller %08X)%s\n",
+            fprintf(stderr, "[MOUSE] sound cmd %X id %08X from %08X (caller's caller %08X)%s\n",
                     cmd, id, ret, MEM32(g_esp + 0x14), muted ? " muted" : "");
             fflush(stderr);
         }
@@ -5946,7 +5946,7 @@ void sub_001197F0(void)
             QueryPerformanceCounter(&b);
             ms = (double)(b.QuadPart - a.QuadPart) * 1000.0 / (double)f.QuadPart;
             if (ms > 15.0)
-                fprintf(stderr, "[SONIDO] cmd %X id %08X tardo %.0f ms\n", cmd, id, ms);
+                fprintf(stderr, "[SOUND] cmd %X id %08X took %.0f ms\n", cmd, id, ms);
             return;
         }
     }
@@ -6054,7 +6054,7 @@ void ygo_mouse_apply(XBOX_INPUT_STATE *n)
                 s_caja = 1;
                 s_caja_at = t;
                 s_caja_w = w;
-                fprintf(stderr, "[RATON] Salir a Windows: el cartel\n");
+                fprintf(stderr, "[MOUSE] Exit to Windows: the sign\n");
                 fflush(stderr);
             }
         }
@@ -6076,7 +6076,7 @@ void ygo_mouse_apply(XBOX_INPUT_STATE *n)
             } else if (a && !a_antes && box && MEM32(box + 0xBD8u) == 0u) {
                 HWND hw = FindWindowA("RecompNv2aD3D11", NULL);
                 n->Gamepad.bAnalogButtons[XBOX_BUTTON_A] = 0;
-                fprintf(stderr, "[RATON] Salir a Windows: Sí\n");
+                fprintf(stderr, "[MOUSE] Exit to Windows: Yes\n");
                 fflush(stderr);
                 if (hw)
                     PostMessageA(hw, WM_CLOSE, 0, 0);

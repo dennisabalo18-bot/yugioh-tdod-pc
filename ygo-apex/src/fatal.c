@@ -26,11 +26,11 @@ static void fatal_exit(const char *what, uint32_t code)
 
     fprintf(stderr, "[FATAL] %s(%u) from 0x%08X: the game gave up\n", what, code, from);
     fflush(stderr);
-    ygo_caja_volcar("error del juego");
+    ygo_caja_volcar("game error");
     {
         extern void ygo_marcar_error(const char *motivo);   /* perfil_dir.c: Configuración's report */
         char m[96];
-        snprintf(m, sizeof m, "%s(%u) desde 0x%08X", what, code, from);
+        snprintf(m, sizeof m, "%s(%u) from 0x%08X", what, code, from);
         ygo_marcar_error(m);
     }
     _snwprintf(box, 599,

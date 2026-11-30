@@ -82,7 +82,7 @@ static void cargar(void)
         }
     }
     fclose(f);
-    fprintf(stderr, "[PRESTADO] leido %s: activo %d\n", p, s_activo);
+    fprintf(stderr, "[BORROWED] read %s: active %d\n", p, s_activo);
 }
 
 static void guardar(void)
@@ -93,7 +93,7 @@ static void guardar(void)
     ruta(p, sizeof p);
     snprintf(tmp, sizeof tmp, "%s.tmp", p);
     if ((f = fopen(tmp, "wb")) == NULL) {
-        fprintf(stderr, "[PRESTADO] no se pudo escribir %s\n", tmp);
+        fprintf(stderr, "[BORROWED] could not write %s\n", tmp);
         return;
     }
     fprintf(f, "activo %d\r\n", s_activo);
@@ -202,7 +202,7 @@ static void revisar_ganado(int ch, int tengo, int total, int ttengo, int ttotal)
     if (!s_ganado[ch] && ((total > 0 && tengo >= total) || (ttotal > 0 && ttengo >= ttotal))) {
         s_ganado[ch] = 1;
         guardar();
-        fprintf(stderr, "[PRESTADO] mazo del personaje %d GANADO (duelo %d de %d, torneo %d de %d)\n", ch, tengo,
+        fprintf(stderr, "[BORROWED] deck of character %d WON (duel %d of %d, tournament %d of %d)\n", ch, tengo,
                 total, ttengo, ttotal);
         fflush(stderr);
     }
@@ -267,7 +267,7 @@ void ygo_prestado_usar(int ch, int si)
     else
         return;
     guardar();
-    fprintf(stderr, "[PRESTADO] %s el mazo del personaje %d (usos %d, ganado %d)\n", si ? "se usa" : "se devuelve",
+    fprintf(stderr, "[BORROWED] %s the deck of character %d (uses %d, won %d)\n", si ? "is used" : "is returned",
             ch, s_usos[ch], s_ganado[ch]);
     fflush(stderr);
 }
@@ -282,7 +282,7 @@ void sub_0007DC40(void)
     uint32_t p = MEM32(g_esp + 4), slot = MEM32(g_esp + 8);
     cargar();
     s_duelo_ch = -1;
-    fprintf(stderr, "[PRESTADO] empieza un duelo: modo %u (1 torneo), rival personaje %u, prestamo %d\n",
+    fprintf(stderr, "[BORROWED] a duel starts: mode %u (1 tournament), opponent character %u, loan %d\n",
             MEM32(0x0066DCDCu), MEM32(0x0066DCDCu + 4u), s_activo);
     /* 2026-11-20 23:2x (the user: "puse usar deck y igual me toco el mio";
      * log: "ranura 0 (modo 0)"): both of sub_0007E070's branches call this
@@ -295,30 +295,30 @@ void sub_0007DC40(void)
      * its level at +0x14, read in sub_0008C530) gives the loan back unless it
      * is earned */
     if ((p & 1u) == 0u && s_activo >= 0 && en_torneo() && !s_ganado[s_activo]) {
-        fprintf(stderr, "[PRESTADO] torneo: el mazo del personaje %d es solo para Duelos; juegas con el tuyo"
-                " y el prestamo se cancela\n", s_activo);
+        fprintf(stderr, "[BORROWED] tournament: the deck of character %d is for Duels only; you play with yours"
+                " and the loan is cancelled\n", s_activo);
         s_activo = -1;
         guardar();
     }
     if ((p & 1u) == 0u && s_activo >= 0) {
         int ch = s_activo, d = duelista(ch);
         if (d && (s_ganado[ch] || s_usos[ch] > 0)) {
-            fprintf(stderr, "[PRESTADO] duelo con el mazo del personaje %d (duelista %d, variante %d; usos %d,"
-                    " ganado %d); tu mazo (ranura %u) no se toca\n", ch, d, ygo_premios_variante(d), s_usos[ch],
+            fprintf(stderr, "[BORROWED] duel with the deck of character %d (duelist %d, variant %d; uses %d,"
+                    " won %d); your deck (slot %u) is not touched\n", ch, d, ygo_premios_variante(d), s_usos[ch],
                     s_ganado[ch], slot);
             fflush(stderr);
             MEM32(g_esp + 8) = (uint32_t)d;     /* sub_0008C760(0, d): same two arguments, same return */
             sub_0008C760();
-            fprintf(stderr, "[PRESTADO] mazo armado: %u cartas (fusiones %u)\n", MEM8(0x0065D0A9u), MEM8(0x0065D0ABu));
+            fprintf(stderr, "[BORROWED] deck built: %u cards (fusions %u)\n", MEM8(0x0065D0A9u), MEM8(0x0065D0ABu));
             fflush(stderr);
             s_duelo_ch = ch;
             return;
         }
-        fprintf(stderr, "[PRESTADO] el mazo del personaje %d ya no se puede usar: se devuelve\n", ch);
+        fprintf(stderr, "[BORROWED] the deck of character %d can no longer be used: it is returned\n", ch);
         s_activo = -1;
         guardar();
     }
-    fprintf(stderr, "[PRESTADO] mazo del jugador %u: ranura %u (sin prestamo)\n", p & 1u, slot);
+    fprintf(stderr, "[BORROWED] deck of player %u: slot %u (no loan)\n", p & 1u, slot);
     fflush(stderr);
     sub_0007DC40_pad();
 }
@@ -347,17 +347,17 @@ void ygo_prestado_fin(char res)
     cartas_torneo(duelista(ch), &tt, &tto);
     revisar_ganado(ch, tengo, total, tt, tto);
     if (res != 'V' || s_ganado[ch]) {
-        fprintf(stderr, "[PRESTADO] fin del duelo (%c) con el mazo del personaje %d: no gasta uso (usos %d, ganado %d)\n",
+        fprintf(stderr, "[BORROWED] end of duel (%c) with the deck of character %d: uses nothing (uses %d, won %d)\n",
                 res ? res : '-', ch, s_usos[ch], s_ganado[ch]);
         fflush(stderr);
         return;
     }
     if (s_usos[ch] > 0)
         s_usos[ch]--;
-    fprintf(stderr, "[PRESTADO] victoria con el mazo del personaje %d: quedan %d usos\n", ch, s_usos[ch]);
+    fprintf(stderr, "[BORROWED] victory with the deck of character %d: %d uses left\n", ch, s_usos[ch]);
     if (s_usos[ch] <= 0 && s_activo == ch) {
         s_activo = -1;
-        fprintf(stderr, "[PRESTADO] sin usos: el mazo vuelve al rival, vuelve el tuyo\n");
+        fprintf(stderr, "[BORROWED] no uses left: the deck goes back to the opponent, yours returns\n");
     }
     fflush(stderr);
     guardar();

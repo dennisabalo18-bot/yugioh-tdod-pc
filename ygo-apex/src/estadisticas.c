@@ -126,7 +126,7 @@ static void iniciar(void)
             }
             fclose(f);
         }
-        fprintf(stderr, "[ESTADISTICAS] %d duelos leidos de %s\n", s_n, p);
+        fprintf(stderr, "[STATS] %d duels read from %s\n", s_n, p);
     }
     LeaveCriticalSection(&s_cs);
 }
@@ -139,7 +139,7 @@ void ygo_estadisticas_mirar(void)
     unsigned fin = MEM8(0x0065F894u), flags = MEM16(0x0065F8DAu) & 0xC0u;
     if ((fin & 0x10u) && flags) {
         if (!s_visto)
-            fprintf(stderr, "[ESTADISTICAS] el duelo terminó: resultado 0x%02X\n", flags);
+            fprintf(stderr, "[STATS] the duel ended: result 0x%02X\n", flags);
         s_visto = 0x100u | flags;
     } else if (!(fin & 0x10u))
         s_visto = 0;                    /* still going (a new duel) */
@@ -158,7 +158,7 @@ void ygo_estadisticas_fin(int exodia)
     char res = flags == 0x40u ? 'V' : flags == 0x80u ? 'D' : 'E';
     SYSTEMTIME t;
     duelo d;
-    fprintf(stderr, "[ESTADISTICAS] fin del duelo: resultado 0x%02X (terminado 0x%02X), PV %u / %u, personaje %u,"
+    fprintf(stderr, "[STATS] end of duel: result 0x%02X (finished 0x%02X), LP %u / %u, character %u,"
             " exodia %d -> %c\n", flags, fin, MEM32(0x0065D0A4u), MEM32(0x0065D0A4u + 0x13F8u), ch, exodia, res);
     fflush(stderr);
     {
@@ -166,7 +166,7 @@ void ygo_estadisticas_fin(int exodia)
         ygo_prestado_fin((fin & 0x10u) && flags ? res : 0);   /* prestado.c: a win uses one of the loaned deck */
     }
     if (!(fin & 0x10u) || !flags) {     /* not a finished duel (left from a menu ...): nothing */
-        fprintf(stderr, "[ESTADISTICAS] no terminado: no se cuenta\n");
+        fprintf(stderr, "[STATS] not finished: not counted\n");
         return;
     }
     {
@@ -192,7 +192,7 @@ void ygo_estadisticas_fin(int exodia)
     s_pend[s_npend++] = d;
     InterlockedIncrement(&s_version);
     LeaveCriticalSection(&s_cs);
-    fprintf(stderr, "[ESTADISTICAS] pendiente hasta que se guarde la partida (%d)\n", s_npend);
+    fprintf(stderr, "[STATS] pending until the game is saved (%d)\n", s_npend);
 }
 
 /* the Perfil's thread, often: the game saved -> the pending duels go in */
@@ -230,7 +230,7 @@ void ygo_estadisticas_revisar(void)
     }
     LeaveCriticalSection(&s_cs);
     if (n)
-        fprintf(stderr, "[ESTADISTICAS] partida guardada: %d duelo(s) anotados\n", n);
+        fprintf(stderr, "[STATS] game saved: %d duel(s) recorded\n", n);
 }
 
 unsigned ygo_estadisticas_version(void)

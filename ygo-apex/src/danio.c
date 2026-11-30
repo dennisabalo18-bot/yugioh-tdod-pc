@@ -165,7 +165,7 @@ static void buscar(int p, uint32_t viejo, uint32_t nuevo)
     }
     QueryPerformanceCounter(&t1);
     QueryPerformanceFrequency(&qf);
-    fprintf(stderr, "[DANIO] buscando el contador del jugador %d (%u -> %u): %d candidatos en %.1f ms\n", p,
+    fprintf(stderr, "[DAMAGE] looking for the counter of player %d (%u -> %u): %d candidates in %.1f ms\n", p,
             viejo, nuevo, s_busca.n, (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)qf.QuadPart);
 }
 
@@ -192,7 +192,7 @@ static void seguir_busqueda(void)
                 int p = s_busca.p;
                 s_cont[p].dir = s_busca.dir[i];
                 s_cont[p].tipo = s_busca.tipo[i];
-                fprintf(stderr, "[DANIO] contador del jugador %d: %08X (%s), llegó en %u cuadros\n", p,
+                fprintf(stderr, "[DAMAGE] counter of player %d: %08X (%s), arrived in %u frames\n", p,
                         s_cont[p].dir, s_cont[p].tipo ? "float" : "u32", s_busca.cuadros);
                 s_busca.p = -1;
                 return;
@@ -205,7 +205,7 @@ static void seguir_busqueda(void)
         vivos++;
     }
     if (!vivos || ++s_busca.cuadros > BUSCA_MAX) {
-        fprintf(stderr, "[DANIO] contador del jugador %d no hallado\n", s_busca.p);
+        fprintf(stderr, "[DAMAGE] counter of player %d not found\n", s_busca.p);
         s_busca.p = -1;
     }
 }
@@ -245,7 +245,7 @@ void ygo_danio_tick(void)
             s_j[p].vida = v;
             if (d > -100000 && d < 100000 && s_on) {
                 if (d < 0 && v == 0u && s_pedido[p] > (uint32_t)-d) {
-                    fprintf(stderr, "[DANIO] jugador %d: le quedaban %d, el golpe era de %u\n", p, -d, s_pedido[p]);
+                    fprintf(stderr, "[DAMAGE] player %d: had %d left, the hit was %u\n", p, -d, s_pedido[p]);
                     d = -(int)s_pedido[p];
                 }
                 if (d < 0)
@@ -271,7 +271,7 @@ void ygo_danio_tick(void)
                  * included: "no hallado"): the number always went by its 50
                  * frames, which is how the user approved it. */
                 (void)buscar;
-                fprintf(stderr, "[DANIO] jugador %d: %+d (PV %u)\n", p, d, v);
+                fprintf(stderr, "[DAMAGE] player %d: %+d (LP %u)\n", p, d, v);
             }
         }
         /* its frame */

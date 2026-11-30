@@ -208,14 +208,14 @@ static void marcas_tick(void)
         k = idx < 0x473u ? MEM16(0x0066DD20u + 2u * idx) : 0u;
         if (modo != dicho) {
             dicho = modo;
-            fprintf(stderr, "[PREMIOS] Biblioteca modo %u, lugar %u carta k %u%s\n", modo, idx, k,
-                    k && k <= NCARTAS && s_marca[k] ? " (nueva)" : "");
+            fprintf(stderr, "[REWARDS] Library mode %u, place %u card k %u%s\n", modo, idx, k,
+                    k && k <= NCARTAS && s_marca[k] ? " (new)" : "");
             fflush(stderr);
         }
         if (k && k <= NCARTAS && s_marca[k]) {
             s_marca[k] = 0;
             marcas_guardar();
-            fprintf(stderr, "[PREMIOS] carta k %u vista en la Biblioteca: sin marca de nueva\n", k);
+            fprintf(stderr, "[REWARDS] card k %u seen in the Library: new mark cleared\n", k);
             fflush(stderr);
         }
         return;
@@ -301,8 +301,8 @@ void ygo_quien_da_tick(void)
             if (said < 200) {
                 int j;
                 ++said;
-                fprintf(stderr, "[QUIEN] lugar %u carta k %d id %u: %d rivales%s", idx, k, id, c.nitems,
-                        extra ? " (y otros sin nombre)" : "");
+                fprintf(stderr, "[WHO] place %u card k %d id %u: %d opponents%s", idx, k, id, c.nitems,
+                        extra ? " (and others without a name)" : "");
                 for (j = 0; j < c.nitems; ++j)
                     fprintf(stderr, "%s%s", j ? ", " : ": ", c.item[j]);
                 fprintf(stderr, "\n");
@@ -494,9 +494,9 @@ void sub_0008CBB0(void)
         MEM32(sp + 12) = slot;
         if (mala(k, 0)) {
             uint32_t alt = otra_carta((int)d);
-            snprintf(line, sizeof line, "[PREMIOS] ranura %u: tras %d sorteos seguía la %u (k %d, tenías %u, "
-                     "límite %u): %s %u\n", slot, tries, id, k, cop, tope_k(k),
-                     alt ? "se da otra de la lista del rival, la" : "no queda ninguna otra, queda la",
+            snprintf(line, sizeof line, "[REWARDS] slot %u: after %d draws it was still %u (k %d, you had %u, "
+                     "limit %u): %s %u\n", slot, tries, id, k, cop, tope_k(k),
+                     alt ? "another one from the opponent's list is given:" : "no other left, it stays:",
                      alt ? alt : id);
             premio_log(line);
             if (alt) {
@@ -509,12 +509,12 @@ void sub_0008CBB0(void)
         g_eax = (g_eax & 0xFFFF0000u) | id;
     }
     if (id != first)
-        snprintf(line, sizeof line, "[PREMIOS] ranura %u (rival %u, modo %u, filtro %s): carta %u (k %d), ya tenías %u "
-                 "(límite %u); salió antes la %u (al límite o ya salida en este premio): %d sorteos más\n",
-                 slot, d, flag, s_sin4 ? "si" : "no", id, k, cop, tope_k(k), first, tries);
+        snprintf(line, sizeof line, "[REWARDS] slot %u (opponent %u, mode %u, filter %s): card %u (k %d), you already had %u "
+                 "(limit %u); %u came first (at the limit or already drawn in this reward): %d more draws\n",
+                 slot, d, flag, s_sin4 ? "yes" : "no", id, k, cop, tope_k(k), first, tries);
     else
-        snprintf(line, sizeof line, "[PREMIOS] ranura %u (rival %u, modo %u, filtro %s): carta %u (k %d), ya tenías %u "
-                 "(límite %u)\n", slot, d, flag, s_sin4 ? "si" : "no", id, k, cop, tope_k(k));
+        snprintf(line, sizeof line, "[REWARDS] slot %u (opponent %u, mode %u, filter %s): card %u (k %d), you already had %u "
+                 "(limit %u)\n", slot, d, flag, s_sin4 ? "yes" : "no", id, k, cop, tope_k(k));
     premio_log(line);
     if (k > 0 && s_nsorteo < NSORTEO)
         s_sorteo[s_nsorteo++] = k;
@@ -577,7 +577,7 @@ static void huellas_cargar(void)
     strcat(p, "\\cartas\\huellas.txt");
     s_huella = (unsigned long long *)calloc(NCARTAS, sizeof *s_huella);
     if (!s_huella || !(f = fopen(p, "r"))) {
-        fprintf(stderr, "[PREMIOS] sin huellas de cartas (%s): no hay marca Nueva en el premio\n", p);
+        fprintf(stderr, "[REWARDS] no card fingerprints (%s): no New mark on the reward\n", p);
         return;
     }
     while (fgets(linea, sizeof linea, f)) {
@@ -589,7 +589,7 @@ static void huellas_cargar(void)
         }
     }
     fclose(f);
-    fprintf(stderr, "[PREMIOS] huellas de %u cartas leídas\n", cuantas);
+    fprintf(stderr, "[REWARDS] fingerprints of %u cards read\n", cuantas);
 }
 
 /* sub_0008CBB0: a new reward screen (vaciar) and each card given you lack */
@@ -654,7 +654,7 @@ static void marcas_premio_tick(void)
                 ;
             if (j < 16 && !s_marca_dicha[j]) {
                 s_marca_dicha[j] = h;
-                fprintf(stderr, "[PREMIOS] Nueva sobre la carta %016llX en %.0f,%.0f - %.0f,%.0f\n", h,
+                fprintf(stderr, "[REWARDS] New mark on card %016llX at %.0f,%.0f - %.0f,%.0f\n", h,
                         g_nv2a_marca.x0[i], g_nv2a_marca.y0[i], g_nv2a_marca.x1[i], g_nv2a_marca.y1[i]);
             }
         }
@@ -671,7 +671,7 @@ static void marcas_premio_tick(void)
             ygo_cartel_marcas(x, y, m, k_marca[lang6()], ancho, 250);
         if (!s_marca_dicho) {
             s_marca_dicho = 1;
-            fprintf(stderr, "[PREMIOS] marca Nueva sobre %d carta(s) del premio (primera en %.0f,%.0f)\n", m, x[0], y[0]);
+            fprintf(stderr, "[REWARDS] New mark on %d reward card(s) (first at %.0f,%.0f)\n", m, x[0], y[0]);
             fflush(stderr);
         }
     } else if (now - s_marca_vista > (s_marca_alguna ? 3000u : 300000u)) {
@@ -683,8 +683,8 @@ static void marcas_premio_tick(void)
          * Now the 3 s count only after the cards were seen; never seen, the
          * list waits up to 5 min (a new reward empties it anyway). */
         if (s_marca_alguna || g_nv2a_marca.n)
-            fprintf(stderr, "[PREMIOS] lista de marcas vaciada (%s)\n",
-                    s_marca_alguna ? "cartas ya vistas" : "5 min sin ver las cartas");
+            fprintf(stderr, "[REWARDS] mark list cleared (%s)\n",
+                    s_marca_alguna ? "cards already seen" : "5 min without seeing the cards");
         g_nv2a_marca.n = 0;
     }
 }
@@ -730,7 +730,7 @@ static DWORD WINAPI nueva_thread(LPVOID unused)
             }
             /* 2026-11-19: no big "¡Carta nueva!" sign any more (the badge
              * over the card on the reward screen, marcas_premio_tick) */
-            fprintf(stderr, "[PREMIOS] carta nueva en el cofre: k %d\n", k);
+            fprintf(stderr, "[REWARDS] new card in the chest: k %d\n", k);
             fflush(stderr);
         }
     }

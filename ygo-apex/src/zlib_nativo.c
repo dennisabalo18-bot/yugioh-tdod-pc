@@ -63,8 +63,8 @@ static int modo(void)
         const char *dir = getenv("YGO_AJUSTES");
         snprintf(p, sizeof p, "%s%szlib_original.txt", dir && *dir ? dir : "", dir && *dir ? "\\" : "");
         s_modo = GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES;
-        fprintf(stderr, "[ZLIB] %s\n", s_modo ? "inflate y crc32 nativos (miniz 3.0.2)"
-                                               : "zlib del juego (zlib_original.txt)");
+        fprintf(stderr, "[ZLIB] %s\n", s_modo ? "native inflate and crc32 (miniz 3.0.2)"
+                                               : "game zlib (zlib_original.txt)");
     }
     return s_modo;
 }
@@ -110,7 +110,7 @@ static mz_stream *flujo(uint32_t g, unsigned **pend)
         s_fl[i].vivo = 1;
         s_fl[i].pend = 0;
         if (InterlockedIncrement(&s_flujos) <= 3)
-            fprintf(stderr, "[ZLIB] flujo %08X %s\n", g, nowrap ? "crudo" : "con cabecera zlib");
+            fprintf(stderr, "[ZLIB] stream %08X %s\n", g, nowrap ? "raw" : "with zlib header");
     }
     s_fl[i].uso = ++s_reloj;
     *pend = &s_fl[i].pend;
@@ -138,7 +138,7 @@ void sub_00297940(void)
     if (!s) {
         ReleaseSRWLockExclusive(&s_cand);
         if (InterlockedIncrement(&s_errores) <= 8)
-            fprintf(stderr, "[ZLIB] flujo %08X desconocido a mitad (total_in %u): error\n",
+            fprintf(stderr, "[ZLIB] stream %08X unknown midway (total_in %u): error\n",
                     g, MEM32(g + ZS_TOTAL_IN));
         g_eax = (uint32_t)MZ_DATA_ERROR;
         g_esp += 4;
@@ -169,7 +169,7 @@ void sub_00297940(void)
     }
     ReleaseSRWLockExclusive(&s_cand);
     if (r < 0 && r != MZ_BUF_ERROR && InterlockedIncrement(&s_errores) <= 8)
-        fprintf(stderr, "[ZLIB] flujo %08X: error %d (total_in %u, total_out %u)\n",
+        fprintf(stderr, "[ZLIB] stream %08X: error %d (total_in %u, total_out %u)\n",
                 g, r, MEM32(g + ZS_TOTAL_IN), MEM32(g + ZS_TOTAL_OUT));
     g_eax = (uint32_t)r;                /* MZ_* are zlib's own values */
     g_esp += 4;                         /* ret (cdecl) */
@@ -189,10 +189,10 @@ void sub_00297650(void)
         sub_00297650_pad();             /* the game's, to compare (it returns) */
         if (g_eax != mio) {
             s_crc_ok = 0;
-            fprintf(stderr, "[ZLIB] crc32 distinto (juego %08X, miniz %08X, largo %u): queda el del juego\n",
+            fprintf(stderr, "[ZLIB] crc32 different (game %08X, miniz %08X, length %u): the game's stays\n",
                     g_eax, mio, len);
         } else if (s_crc_prueba == 0)
-            fprintf(stderr, "[ZLIB] crc32 nativo: 16 iguales al del juego\n");
+            fprintf(stderr, "[ZLIB] native crc32: 16 equal to the game's\n");
         return;                         /* the game's result, its own ret */
     }
     g_eax = mio;

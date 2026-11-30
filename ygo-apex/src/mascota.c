@@ -297,12 +297,12 @@ static int modelo_de(int i)
         if (p != s_ult) {
             s_ult = p;
             if (p >= 0)
-                fprintf(stderr, "[MASCOTA] tuya: la del mazo prestado (%d)\n", t);
+                fprintf(stderr, "[MASCOT] yours: the borrowed deck's (%d)\n", t);
         }
         return k_modelo[t];
     }
     ch = MEM32(0x0066DCDCu + 4u);
-    fprintf(stderr, "[MASCOTA] rival: personaje %u\n", ch);
+    fprintf(stderr, "[MASCOT] opponent: character %u\n", ch);
     return k_modelo[ch < 36u ? k_rival[ch] : 1];
 }
 
@@ -366,7 +366,7 @@ void sub_000662A0(void)
 {
     if (!s_exodia_gana) {
         InterlockedExchange(&s_exodia_gana, 1);
-        fprintf(stderr, "[MASCOTA] escena de Exodia: golpea\n");
+        fprintf(stderr, "[MASCOT] Exodia scene: hits\n");
     }
     sub_000662A0_pad();
 }
@@ -591,7 +591,7 @@ static void cuadro(int i)
     s = MEM32(v + 0xC);
     if (!rd_ok(s, 0x14) || !rd_ok(g = MEM32(s + 0x10), 0x14) || !rd_ok(va = MEM32(g + 0x10), 4)
             || !rd_ok(MEM32(va), 0xB4)) {
-        fprintf(stderr, "[MASCOTA] %d: las tiras del cuadro no se pueden leer (tira %08X)\n", i, s);
+        fprintf(stderr, "[MASCOT] %d: the frame strips cannot be read (strip %08X)\n", i, s);
         return;
     }
     s_setpos_va = MEM32(MEM32(va) + 0x5C);
@@ -607,8 +607,8 @@ static void cuadro(int i)
     gcall(sub_00057D60, v, 0, NULL);
     s_modo = 0;
     if (!s_callado)
-    fprintf(stderr, "[MASCOTA] %d: cuadro en reposo (c0 0 / c4 20) centro %.0f,%.0f escala %.2f,"
-            " %d puntos ubicados (+0x5C %08X, +0xB0 %08X)\n", i, s_caja[0], s_caja[1], s_esc,
+    fprintf(stderr, "[MASCOT] %d: frame at rest (c0 0 / c4 20) center %.0f,%.0f scale %.2f,"
+            " %d points placed (+0x5C %08X, +0xB0 %08X)\n", i, s_caja[0], s_caja[1], s_esc,
             s_puntos, s_setpos_va, s_setuv_va);
     {
         struct nv2a_mascota_kit *m = &g_nv2a_mascota[i];
@@ -635,7 +635,7 @@ static void soltar(uint32_t h)
     a[0] = h;
     gcall(sub_00019700, 0, 1, a);
     xbox_ContiguousUsageKB(&u1, &pk);
-    fprintf(stderr, "[MASCOTA] modelo soltado (manija %08X): texturas %u -> %u KB\n", h, u0, u1);
+    fprintf(stderr, "[MASCOT] model released (handle %08X): textures %u -> %u KB\n", h, u0, u1);
 }
 
 /* 2026-11-20 (registro 20:37, bloque por bloque): los 21 bloques (~1,9 MB)
@@ -687,10 +687,10 @@ static int copia_mascota(int n, char *path, size_t cap)
     }
     {
         if (!CopyFileA(src, dst, FALSE)) {
-            fprintf(stderr, "[MASCOTA] no pude copiar %s (error %lu): ruta de siempre\n", src, GetLastError());
+            fprintf(stderr, "[MASCOT] could not copy %s (error %lu): using the usual path\n", src, GetLastError());
             return 0;
         }
-        fprintf(stderr, "[MASCOTA] copia propia del modelo %d: %s (de %s)\n", n, dst, src);
+        fprintf(stderr, "[MASCOT] own copy of model %d: %s (from %s)\n", n, dst, src);
     }
 lista_copia:
     snprintf(path, cap, "monster/%03d/m%03dm.igb", n / 100 * 100, n);
@@ -745,7 +745,7 @@ static void cargar(int i, int n)
     g_esp += 0x40u;
     s_m[i].estado = s_m[i].h == 0xFFFFFFFFu ? M_ERROR : M_CARGA;
     s_m[i].desde = GetTickCount64();
-    fprintf(stderr, "[MASCOTA] %d: %s -> manija %08X\n", i, path, s_m[i].h);
+    fprintf(stderr, "[MASCOT] %d: %s -> handle %08X\n", i, path, s_m[i].h);
 }
 
 static void encuadres_leer(void);
@@ -781,7 +781,7 @@ static void crear(uint32_t esc)
         uint32_t uso = 0, pico = 0;
         xbox_ContiguousUsageKB(&uso, &pico);
         if (uso > 40u * 1024u) {
-            fprintf(stderr, "[MASCOTA] memoria de texturas alta (%u KB de 65408): este duelo sin mascotas\n", uso);
+            fprintf(stderr, "[MASCOT] texture memory high (%u KB of 65408): this duel without mascots\n", uso);
             return;
         }
     }
@@ -805,7 +805,7 @@ static void crear(uint32_t esc)
         s_m[i].v = v;
         s_m[i].d0 = d0;
         cargar(i, n);
-        fprintf(stderr, "[MASCOTA] %d: visor %08X (memoria %08X)\n", i, v, heap);
+        fprintf(stderr, "[MASCOT] %d: viewer %08X (memory %08X)\n", i, v, heap);
     }
     fflush(stderr);
 }
@@ -1019,7 +1019,7 @@ static void ubicar(int i, const int bb[5])
     if (ancho <= 0.f)
         ancho = libre;
     if (w * e > ancho) {
-        fprintf(stderr, "[MASCOTA] %d: modelo %d ancho %.0f, achicado a %.0f\n", i, s_m[i].n, w * e, ancho);
+        fprintf(stderr, "[MASCOT] %d: model %d width %.0f, shrunk to %.0f\n", i, s_m[i].n, w * e, ancho);
         e = ancho / w;
     }
     if (PAREJA(i))
@@ -1077,8 +1077,8 @@ static void ubicar(int i, const int bb[5])
     cuadro(i);
     s_m[i].encuadrada = 1;
     g_nv2a_mascota[i].ocultar = 0;
-    fprintf(stderr, "[MASCOTA] %d: modelo %d en u %d..%d, v %d..%d, pies %d de su imagen (camara x%.2f):"
-            " escala %.3f, de la columna %.1f a %.1f\n", i, s_m[i].n, bb[0], bb[2], bb[1], bb[3], bb[4],
+    fprintf(stderr, "[MASCOT] %d: model %d at u %d..%d, v %d..%d, feet %d of its image (camera x%.2f):"
+            " scale %.3f, from column %.1f to %.1f\n", i, s_m[i].n, bb[0], bb[2], bb[1], bb[3], bb[4],
             s_m[i].lejos, e, izq, izq + w * e);
 }
 
@@ -1120,7 +1120,7 @@ static void encuadres_leer(void)
             s_nencuadre++;
     }
     fclose(f);
-    fprintf(stderr, "[MASCOTA] %d medidas (con las guardadas en %s)\n", s_nencuadre, path);
+    fprintf(stderr, "[MASCOT] %d measurements (with the saved ones in %s)\n", s_nencuadre, path);
 }
 
 static void encuadres_guardar(int n, double lejos, const int bb[5])
@@ -1147,8 +1147,8 @@ static void medida(int i)
      * the Kuriboh; the picture is 1920 host px for 480, a 100 px model
      * shown 124 rows tall is still finer than the screen) */
     borde = bb[2] >= bb[0] && (bb[0] <= 2 || bb[1] <= 2 || bb[2] >= 478 || bb[3] >= 478);
-    fprintf(stderr, "[MASCOTA] %d: medida u %d..%d, v %d..%d (camara x%.2f)%s\n", i, bb[0], bb[2],
-            bb[1], bb[3], s_m[i].lejos, borde ? ", toca el borde" : "");
+    fprintf(stderr, "[MASCOT] %d: measure u %d..%d, v %d..%d (camera x%.2f)%s\n", i, bb[0], bb[2],
+            bb[1], bb[3], s_m[i].lejos, borde ? ", touches the edge" : "");
     if (s_m[i].intentos < 4 && borde) {
         s_m[i].intentos++;
         s_m[i].lejos *= 1.35;
@@ -1180,7 +1180,7 @@ static void lista(int i)
     node = MEM32(g_esp);
     g_esp = sp;
     if (!node) {
-        fprintf(stderr, "[MASCOTA] %d: el modelo no dio nodo (raiz %08X)\n", i, root);
+        fprintf(stderr, "[MASCOT] %d: the model gave no node (root %08X)\n", i, root);
         s_m[i].estado = M_ERROR;
         return;
     }
@@ -1228,7 +1228,7 @@ static void lista(int i)
     }
     s_m[i].estado = M_LISTA;
     g_nv2a_alpha_uno_480 = 1;
-    fprintf(stderr, "[MASCOTA] %d: lista en %llu ms (nodo %08X)\n", i,
+    fprintf(stderr, "[MASCOT] %d: ready in %llu ms (node %08X)\n", i,
             (unsigned long long)(GetTickCount64() - s_m[i].desde), node);
     fflush(stderr);
 }
@@ -1279,7 +1279,7 @@ static void entrada(int i, ULONGLONG now)
         s_callado = 1;
         cuadro(i);                      /* at rest, exactly */
         s_callado = 0;
-        fprintf(stderr, "[MASCOTA] %d: entrada hecha (%llu ms desde la escena)\n", i, now - s_crear_t);
+        fprintf(stderr, "[MASCOT] %d: entrance done (%llu ms since the scene)\n", i, now - s_crear_t);
         return;
     }
     /* ease out back: past 1 a little, then settles */
@@ -1361,8 +1361,8 @@ static void tick(uint32_t r)
     if ((double)(t0.QuadPart - t_log.QuadPart) / (double)qf.QuadPart >= 10.0) {
         double seg = (double)(t0.QuadPart - t_log.QuadPart) / (double)qf.QuadPart;
         if (en_partida())
-            fprintf(stderr, "[MASCOTA] costo: %.0f cuadros/s (el mas largo %.1f ms; %u de mas de 8.5 ms, %u de mas de 17),"
-                    " %u dibujos de mascota (%u cuadros esperaron lugar), %.2f ms cada uno (%.1f%% del tiempo)\n",
+            fprintf(stderr, "[MASCOT] cost: %.0f frames/s (longest %.1f ms; %u over 8.5 ms, %u over 17),"
+                    " %u mascot draws (%u frames waited for room), %.2f ms each (%.1f%% of the time)\n",
                     n_cuadros / seg, ms_cuadro_max, n_8, n_17, n_render, proximo_espera,
                     n_render ? ms_render / n_render : 0., ms_render / (seg * 10.));
         t_log = t0;
@@ -1404,7 +1404,7 @@ static void tick(uint32_t r)
          * frames, so any way out of 6) */
         if (antes == 6u && estado_visto > 6u)
             ygo_estadisticas_fin(s_exodia_gana != 0);
-        fprintf(stderr, "[MASCOTA] estado del duelo %u (%llu ms desde la escena)\n", estado_visto,
+        fprintf(stderr, "[MASCOT] duel state %u (%llu ms since the scene)\n", estado_visto,
                 GetTickCount64() - s_crear_t);
     }
     if (s_m[0].v && s_on && (s_m[0].estado == M_LISTA || s_m[0].estado == M_ERROR)
@@ -1414,7 +1414,7 @@ static void tick(uint32_t r)
          * loads into the same viewer (sub_0005A670 takes it as the battle's
          * viewers take each battle's monster), hidden until it is measured */
         int n = modelo_de(0);
-        fprintf(stderr, "[MASCOTA] 0: la mascota cambia a %d\n", n);
+        fprintf(stderr, "[MASCOT] 0: the mascot changes to %d\n", n);
         g_nv2a_mascota[0].ocultar = 1;
         s_m[0].ataque = 0;
         s_m[0].entrada = 0;
@@ -1429,7 +1429,7 @@ static void tick(uint32_t r)
             continue;
         if (s_exodia_gana && s_m[i].n == EXODIA_ENTERO && !s_m[i].ataque
                 && s_m[i].estado == M_LISTA && s_m[i].encuadrada) {
-            fprintf(stderr, "[MASCOTA] %d: Exodia golpea\n", i);
+            fprintf(stderr, "[MASCOT] %d: Exodia hits\n", i);
             s_m[i].ataque = 1;
             cargar(i, EXODIA_ENTERO);
         }
@@ -1440,7 +1440,7 @@ static void tick(uint32_t r)
             if (gcall(sub_000199C0, 0, 1, a) & 0xFFu)
                 lista(i);
             else if (GetTickCount64() - s_m[i].desde > 20000u) {
-                fprintf(stderr, "[MASCOTA] %d: el modelo no cargo en 20 s\n", i);
+                fprintf(stderr, "[MASCOT] %d: the model did not load in 20 s\n", i);
                 s_m[i].estado = M_ERROR;
             }
         }
@@ -1478,7 +1478,7 @@ static void tick(uint32_t r)
             s_m[i].entrada = GetTickCount64();
             if (s_entrada_modo == 2)
                 s_m[i].entrada_hecha = 1;   /* Original: no rise */
-            fprintf(stderr, "[MASCOTA] %d: entrada (%llu ms desde la escena)\n", i, s_m[i].entrada - s_crear_t);
+            fprintf(stderr, "[MASCOT] %d: entrance (%llu ms since the scene)\n", i, s_m[i].entrada - s_crear_t);
         }
         entrada(i, GetTickCount64());
     }
@@ -1637,7 +1637,7 @@ static void fin_duelo(ULONGLONG now)
             s_kx = s_ky = 1.f;
             g_nv2a_destello[0][3] = g_nv2a_destello[0][5] = 0.f;
             g_nv2a_destello_extra[0][0] = g_nv2a_destello_extra[0][1] = 0.f;
-            fprintf(stderr, "[MASCOTA] fin del duelo: gana la mascota %d (%llu ms desde la escena)\n",
+            fprintf(stderr, "[MASCOT] end of duel: mascot %d wins (%llu ms since the scene)\n",
                     s_fin_gana, now - s_crear_t);
         }
     }
@@ -1723,7 +1723,7 @@ int ygo_mascota_clic(float gx, float gy)
         g_esp = sp;
         g_eax = sa; g_ecx = sc; g_edx = sd;
     }
-    fprintf(stderr, "[MASCOTA] tocada en %.0f,%.0f: reaccion %d (sonido %08X)\n", gx, gy, s_reac_n,
+    fprintf(stderr, "[MASCOT] touched at %.0f,%.0f: reaction %d (sound %08X)\n", gx, gy, s_reac_n,
             k_reac_sonido[s_reac_n]);
     return 1;
 }
@@ -1891,7 +1891,7 @@ void sub_00056FC0(void)
         }
         /* 2026-11-16 (the first battle's stall): ours, if slow */
         if ((double)(q4.QuadPart - q0.QuadPart) * 1000.0 / (double)qf.QuadPart > 15.0)
-            fprintf(stderr, "[MASCOTA] lento: danio %.0f, cadena %.0f, fundas %.0f, mascotas %.0f ms\n",
+            fprintf(stderr, "[MASCOT] slow: damage %.0f, chain %.0f, sleeves %.0f, mascots %.0f ms\n",
                     (double)(q1.QuadPart - q0.QuadPart) * 1000.0 / (double)qf.QuadPart,
                     (double)(q2.QuadPart - q1.QuadPart) * 1000.0 / (double)qf.QuadPart,
                     (double)(q3.QuadPart - q2.QuadPart) * 1000.0 / (double)qf.QuadPart,
@@ -1919,10 +1919,10 @@ static void dump(const char *what, uint32_t a, int n)
 {
     int i;
     if (!rd_ok(a, 4u * (uint32_t)n)) {
-        fprintf(stderr, "[MASCOTA]   %s %08X: (no se puede leer)\n", what, a);
+        fprintf(stderr, "[MASCOT]   %s %08X: (cannot be read)\n", what, a);
         return;
     }
-    fprintf(stderr, "[MASCOTA]   %s %08X:", what, a);
+    fprintf(stderr, "[MASCOT]   %s %08X:", what, a);
     for (i = 0; i < n; i++) {
         uint32_t v = MEM32(a + 4u * i);
         if (v && ((v >> 23) & 0xFF) > 0x60 && ((v >> 23) & 0xFF) < 0x98)
@@ -1941,8 +1941,8 @@ void sub_00057D60(void)
     if (s_modo || es_mascota(v) || n >= DUMP_MAX || !rd_ok(v, 0x138))
         return;
     n++;
-    fprintf(stderr, "[MASCOTA] 57D60 visor %08X (vtable %08X, desde %08X): lado %u, listo %u,"
-            " avance %d/%d, activo %u, modelo %u\n",
+    fprintf(stderr, "[MASCOT] 57D60 viewer %08X (vtable %08X, from %08X): side %u, ready %u,"
+            " progress %d/%d, active %u, model %u\n",
             v, MEM32(v), ret, MEM8(v + 0x44), MEM8(v + 0x45), (int)MEM32(v + 0xC0),
             (int)MEM32(v + 0xC4), MEM8(v + 0xCC), MEM32(v + 0xD8));
     dump("visor", v, 0x4E);
@@ -1956,9 +1956,9 @@ void sub_00057020(void)
     uint32_t v = g_ecx, on = MEM32(g_esp + 4) & 0xFF, ret = MEM32(g_esp);
     if (n < 40) {
         n++;
-        fprintf(stderr, "[MASCOTA] visor %08X %s (desde %08X), modelo %u, lado %u%s\n",
-                v, on ? "prendido" : "apagado", ret, MEM32(v + 0xD8), MEM8(v + 0x44),
-                es_mascota(v) ? " (mascota)" : "");
+        fprintf(stderr, "[MASCOT] viewer %08X %s (from %08X), model %u, side %u%s\n",
+                v, on ? "on" : "off", ret, MEM32(v + 0xD8), MEM8(v + 0x44),
+                es_mascota(v) ? " (mascot)" : "");
         fflush(stderr);
     }
     sub_00057020_pad();
@@ -1970,12 +1970,12 @@ void sub_000583A0(void)
     uint32_t v = g_ecx, sp = g_esp, ret = MEM32(g_esp);
     if (n < 24) {
         n++;
-        fprintf(stderr, "[MASCOTA] camara visor %08X (desde %08X, modelo %u): %.2f %.2f %.2f /"
+        fprintf(stderr, "[MASCOT] viewer camera %08X (from %08X, model %u): %.2f %.2f %.2f /"
                 " %.2f %.2f %.2f / %.2f %.2f %.2f%s\n", v, ret, MEM32(v + 0xD8),
                 fb(MEM32(sp + 4)), fb(MEM32(sp + 8)), fb(MEM32(sp + 12)),
                 fb(MEM32(sp + 16)), fb(MEM32(sp + 20)), fb(MEM32(sp + 24)),
                 fb(MEM32(sp + 28)), fb(MEM32(sp + 32)), fb(MEM32(sp + 36)),
-                es_mascota(v) ? " (mascota)" : "");
+                es_mascota(v) ? " (mascot)" : "");
         fflush(stderr);
     }
     sub_000583A0_pad();
@@ -2043,7 +2043,7 @@ static void soltar_nodos(void)
             continue;
         if (!rd_ok(node, 0x10) || MEM32(node) != s_nodo_vt[i]
             || (MEM32(node + 8) & 0x7FFFFFu) != s_nodo_refs[i] || s_nodo_refs[i] < 2) {
-            fprintf(stderr, "[MASCOTA] %d: nodo %08X cambio tras la escena (refs %u antes): no se toca\n",
+            fprintf(stderr, "[MASCOT] %d: node %08X changed after the scene (refs %u before): not touched\n",
                     i, node, s_nodo_refs[i]);
             continue;
         }
@@ -2055,7 +2055,7 @@ static void soltar_nodos(void)
                 break;
             }
         }
-        fprintf(stderr, "[MASCOTA] %d: el visor suelta su modelo tras la escena (nodo %08X, %u -> %u referencias)\n",
+        fprintf(stderr, "[MASCOT] %d: the viewer releases its model after the scene (node %08X, %u -> %u references)\n",
                 i, node, s_nodo_refs[i], s_nodo_refs[i] - (uint32_t)(k < 2 ? k + 1 : 2));
     }
 }
@@ -2117,13 +2117,13 @@ void sub_0005B9C0(void)
                 gcall(sub_00192320, 0, 1, a);
             }
             if (v || d0)
-                fprintf(stderr, "[MASCOTA] %d: visor %08X destruido (modelo %d)\n", i, v, s_m[i].n);
+                fprintf(stderr, "[MASCOT] %d: viewer %08X destroyed (model %d)\n", i, v, s_m[i].n);
             s_m[i].v = s_m[i].d0 = 0;
             s_nodos[i] = 0;             /* el destructor ya bajo las referencias del modelo */
         }
         s_visores_destruidos = 1;
         xbox_ContiguousUsageKB(&uso1, &pico);
-        fprintf(stderr, "[MASCOTA] visores de las mascotas destruidos con los del juego: texturas %u -> %u KB\n",
+        fprintf(stderr, "[MASCOT] mascot viewers destroyed with the game's: textures %u -> %u KB\n",
                 uso0, uso1);
         g_eax = sa; g_ebx = sb; g_ecx = sc; g_edx = sd; g_esi = si; g_edi = di; g_ebp = bp;
     }
@@ -2141,7 +2141,7 @@ void sub_00045750(void)
     if (mia) {
         uint32_t sa = g_eax, sb = g_ebx, sc = g_ecx, sd = g_edx, si = g_esi, di = g_edi, bp = g_ebp;
         if (!s_visores_destruidos && (s_m[0].v || s_m[1].v || s_m[2].v || s_m[3].v))
-            fprintf(stderr, "[MASCOTA] el juego no destruyo su visor de +0x78: los de las mascotas quedan (camino viejo)\n");
+            fprintf(stderr, "[MASCOT] the game did not destroy its +0x78 viewer: the mascot ones stay (old path)\n");
         {
             /* 2026-11-20: cuanto libera soltar los modelos de las mascotas
              * (los bloques chicos que suben 1,2 MB por duelo: de ellas o no) */
@@ -2151,7 +2151,7 @@ void sub_00045750(void)
             soltar_nodos();
             soltar_todo();
             xbox_ContiguousUsageKB(&u1, &pk);
-            fprintf(stderr, "[MASCOTA] soltar los modelos: texturas %u -> %u KB\n", u0, u1);
+            fprintf(stderr, "[MASCOT] releasing the models: textures %u -> %u KB\n", u0, u1);
         }
         {
             extern void nombres_resumen(void);
@@ -2164,14 +2164,14 @@ void sub_00045750(void)
             static int n;
             uint32_t uso = 0, pico = 0;
             xbox_ContiguousUsageKB(&uso, &pico);
-            fprintf(stderr, "[MEMORIA] fin del duelo %d: texturas en uso %u KB (pico %u KB, el maximo es 65408)\n",
+            fprintf(stderr, "[MEMORY] end of duel %d: textures in use %u KB (peak %u KB, the maximum is 65408)\n",
                     ++n, uso, pico);
             {
                 /* 2026-11-20: la memoria comun (heap) del kit */
                 extern void xbox_HeapUsageKB(uint32_t *live_kb, uint32_t *free_kb, uint32_t *top_kb, uint32_t *blocks);
                 uint32_t lv = 0, fr = 0, tp = 0, nb = 0;
                 xbox_HeapUsageKB(&lv, &fr, &tp, &nb);
-                fprintf(stderr, "[MEMORIA] fin del duelo %d: heap vivo %u KB en %u bloques, devuelto %u KB, alcance %u KB\n",
+                fprintf(stderr, "[MEMORY] end of duel %d: live heap %u KB in %u blocks, returned %u KB, reach %u KB\n",
                         n, lv, nb, fr, tp);
             }
         }
@@ -2196,7 +2196,7 @@ void sub_00045750(void)
         if (!avisado && uso > 50u * 1024u) {
             wchar_t box[700];
             avisado = 1;
-            fprintf(stderr, "[MEMORIA] aviso al usuario: %u KB en uso al terminar el duelo\n", uso);
+            fprintf(stderr, "[MEMORY] user warning: %u KB in use at the end of the duel\n", uso);
             fflush(stderr);
             _snwprintf(box, 699,
                        L"La memoria de texturas del juego está casi llena (%u de 64 MB).\n\n"

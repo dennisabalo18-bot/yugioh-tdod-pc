@@ -44,8 +44,8 @@ void ygo_guardado_terminado(int gano)
     InterlockedExchange(&s_premios, gano != 0);
     InterlockedExchange(&s_respaldado, 0);
     InterlockedExchange(&s_pend, 1);
-    fprintf(stderr, "[GUARDADO] duelo terminado (%s): se guarda al cerrar la escena%s%s\n",
-            gano ? "ganado" : "perdido o empate", gano ? " y con cada premio" : "", s_off ? " (apagado en F2)" : "");
+    fprintf(stderr, "[SAVE] duel ended (%s): saved when the scene closes%s%s\n",
+            gano ? "won" : "lost or draw", gano ? " and with each reward" : "", s_off ? " (off in F2)" : "");
     fflush(stderr);
 }
 
@@ -73,10 +73,10 @@ static void respaldo(void)
                t.wHour, t.wMinute, t.wSecond);
     dst[MAX_PATH - 1] = 0;
     if (!CopyFileW(src, dst, FALSE)) {
-        fprintf(stderr, "[GUARDADO] no se pudo copiar el respaldo (error %lu)\n", GetLastError());
+        fprintf(stderr, "[SAVE] could not copy the backup (error %lu)\n", GetLastError());
         return;
     }
-    fprintf(stderr, "[GUARDADO] respaldo: %ls\n", dst);
+    fprintf(stderr, "[SAVE] backup: %ls\n", dst);
     _snwprintf(pat, MAX_PATH, L"%ls\\savedata_*.dat", dir);
     pat[MAX_PATH - 1] = 0;
     h = FindFirstFileW(pat, &fd);
@@ -115,8 +115,8 @@ static void guardar(const char *cuando)
         static int dicho;
         InterlockedExchange(&s_pend, 0);
         if (!dicho) {
-            fprintf(stderr, "[GUARDADO] %s: la partida todavia no tiene ranura (%d), no se guarda sola"
-                    " hasta que la guardes una vez desde el menu\n", cuando, (int)MEM32(0x0065189Cu));
+            fprintf(stderr, "[SAVE] %s: the game has no slot yet (%d), it will not save by itself"
+                    " until you save it once from the menu\n", cuando, (int)MEM32(0x0065189Cu));
             fflush(stderr);
             dicho = 1;
         }
@@ -132,8 +132,8 @@ static void guardar(const char *cuando)
     ok = (g_eax & 0xFFu) != 0u;
     g_esp = sp;
     g_eax = sa; g_ebx = sb; g_ecx = sc; g_edx = sd; g_esi = si; g_edi = di; g_ebp = bp;
-    fprintf(stderr, "[GUARDADO] partida guardada %s (ranura %u): %s\n", cuando, MEM32(0x0065189Cu),
-            ok ? "bien" : "FALLO");
+    fprintf(stderr, "[SAVE] game saved %s (slot %u): %s\n", cuando, MEM32(0x0065189Cu),
+            ok ? "ok" : "FAILED");
     fflush(stderr);
     en_curso = 0;
 }
@@ -153,7 +153,7 @@ void sub_0002D830(void)
 {
     uint32_t arg = MEM32(g_esp + 4u), antes = MEM32(0x0065189Cu), despues;
     if ((int32_t)arg < 0 && antes >= 5u) {
-        fprintf(stderr, "[GUARDADO] guardar sin ranura pedido y evitado (la partida no tiene ranura)\n");
+        fprintf(stderr, "[SAVE] save without slot requested and avoided (the game has no slot)\n");
         fflush(stderr);
         g_esp += 4u;                    /* as the function's own ret */
         g_eax &= 0xFFFFFF00u;           /* al = 0: not saved */

@@ -87,10 +87,10 @@ static void sin_guardar_vaciar(int to_r)
     } while (FindNextFileA(h, &fd));
     FindClose(h);
     if (to_r >= 0)
-        fprintf(stderr, "[PERFIL] primera vez guardada en la ranura %d: %d archivo(s) de Sin guardar pasados a %s\n",
+        fprintf(stderr, "[PROFILE] first save into slot %d: %d file(s) from Sin guardar moved to %s\n",
                 to_r, n, dst);
     else if (n)
-        fprintf(stderr, "[PERFIL] partida sin guardar: %d archivo(s) viejos de Sin guardar borrados\n", n);
+        fprintf(stderr, "[PROFILE] unsaved game: %d old file(s) of Sin guardar deleted\n", n);
 }
 
 /* each path asked for: a game that just became unsaved empties Sin guardar
@@ -199,9 +199,9 @@ static void overlay_dir(const char *src, const char *dst)
                     && b.nFileSizeHigh == fd.nFileSizeHigh)
                 continue;
             if (CopyFileA(s, d, FALSE))
-                fprintf(stderr, "[JUEGO] copiado del port: %s\n", d);
+                fprintf(stderr, "[GAME] copied from the port: %s\n", d);
             else
-                fprintf(stderr, "[JUEGO] no se pudo copiar %s (error %lu)\n", d, GetLastError());
+                fprintf(stderr, "[GAME] could not copy %s (error %lu)\n", d, GetLastError());
         }
     } while (FindNextFileA(h, &fd));
     FindClose(h);
@@ -254,9 +254,9 @@ static void mover(const wchar_t *de, const wchar_t *a)
     if (GetFileAttributesW(de) == INVALID_FILE_ATTRIBUTES)
         return;
     if (!MoveFileExW(de, a, MOVEFILE_COPY_ALLOWED))
-        fprintf(stderr, "[PERFILES] no se pudo mover %ls -> %ls (error %lu)\n", de, a, GetLastError());
+        fprintf(stderr, "[PROFILES] could not move %ls -> %ls (error %lu)\n", de, a, GetLastError());
     else
-        fprintf(stderr, "[PERFILES] movido %ls -> %ls\n", de, a);
+        fprintf(stderr, "[PROFILES] moved %ls -> %ls\n", de, a);
 }
 
 /* the old Partidas\UDATA + Partidas\Perfil into Partidas\<name> */
@@ -307,7 +307,7 @@ static void migrar(const wchar_t *partidas, wchar_t *nombre, size_t cap)
     }
     _snwprintf(p, MAX_PATH, L"%ls\\Perfil", partidas);
     RemoveDirectoryW(p);                /* only if nothing else was left in it */
-    fprintf(stderr, "[PERFILES] partida vieja pasada al perfil %ls (Ranura 1)\n", nombre);
+    fprintf(stderr, "[PROFILES] old game moved to profile %ls (Ranura 1)\n", nombre);
 }
 
 /* sets RECOMP_SAVE_DIR and YGO_PERFIL to Partidas\<active profile>; root is
@@ -366,5 +366,5 @@ void ygo_perfiles_iniciar(const char *root)
         _putenv_s("YGO_PERFIL", a);
     }
     _wputenv_s(L"YGO_PERFIL", dir);
-    fprintf(stderr, "[PERFILES] perfil activo: %ls (%ls)\n", nombre, dir);
+    fprintf(stderr, "[PROFILES] active profile: %ls (%ls)\n", nombre, dir);
 }

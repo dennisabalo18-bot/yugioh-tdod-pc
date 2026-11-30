@@ -69,7 +69,7 @@ Copiar (Join-Path $paq "LEEME.txt") (Join-Path $prog "LEEME.txt")
 # la versión que muestra Configuración y compara con GitHub (Actualizar.cs)
 Set-Content -LiteralPath (Join-Path $prog "version.txt") -Value (Get-Content -LiteralPath (Join-Path $port "VERSION") -Raw).Trim() -Encoding ASCII
 Copiar (Join-Path $paq "ygo_menu.default.ini") (Join-Path $prog "ygo_menu.default.ini")
-Copiar (Join-Path $paq "Instalar juego desde ISO.bat") (Join-Path $prog "Instalar juego desde ISO.bat")
+Copiar (Join-Path $paq "Install game from ISO.bat") (Join-Path $prog "Install game from ISO.bat")
 Copiar (Join-Path $paq "PEGAR ACA EL JUEGO.txt") (Join-Path $prog "Game\PEGAR ACA EL JUEGO.txt")
 Copiar (Join-Path $paq "LEEME Mods-Extras.txt") (Join-Path $prog "Mods-Extras\LEEME.txt")
 New-Item -ItemType Directory -Force (Join-Path $prog "Mods-Extras\texturas"), (Join-Path $prog "Mods-Extras\voces") | Out-Null

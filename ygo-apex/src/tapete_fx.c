@@ -227,7 +227,7 @@ static DWORD WINAPI fx_hilo(LPVOID unused)
             s_cuadro[0] = (unsigned char *)malloc((size_t)s_bw * s_bh * 4);
             s_cuadro[1] = (unsigned char *)malloc((size_t)s_bw * s_bh * 4);
             s_base_hecha = s_base_ver;
-            fprintf(stderr, "[TAPETE-FX] máscaras %dx%d, color %.2f %.2f %.2f\n", s_bw, s_bh, s_m.col[0], s_m.col[1], s_m.col[2]);
+            fprintf(stderr, "[MAT-FX] masks %dx%d, color %.2f %.2f %.2f\n", s_bw, s_bh, s_m.col[0], s_m.col[1], s_m.col[2]);
             fflush(stderr);
         }
         if (ok && s_cuadro[0] && s_cuadro[1]) {

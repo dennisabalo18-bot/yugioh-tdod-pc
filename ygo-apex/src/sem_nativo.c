@@ -54,8 +54,8 @@ static int modo(void)
         QueryPerformanceFrequency(&f);
         s_giro = f.QuadPart / 20000;    /* 50 us */
         s_modo = GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES;
-        fprintf(stderr, "[SEM] %s\n", s_modo ? "semaforos de Alchemy con la cuenta en memoria"
-                                             : "semaforos del juego (semaforos_originales.txt)");
+        fprintf(stderr, "[SEM] %s\n", s_modo ? "Alchemy semaphores with the count in memory"
+                                             : "game semaphores (semaforos_originales.txt)");
     }
     return s_modo;
 }
@@ -96,7 +96,7 @@ static void informe(void)
     if (t - ult < f.QuadPart * 30)
         return;
     ult = t;
-    fprintf(stderr, "[SEM] post %ld sin llamada / %ld despertando; wait %ld sin dormir / %ld durmiendo; trywait %ld\n",
+    fprintf(stderr, "[SEM] post %ld without call / %ld waking; wait %ld without sleeping / %ld sleeping; trywait %ld\n",
             (long)s_post_rapido, (long)s_post_despierta, (long)s_wait_rapido, (long)s_wait_duerme, (long)s_try);
 }
 
@@ -151,7 +151,7 @@ void sub_002F1C70(void)
             s_t[i].c = (LONG)n;
             InterlockedExchange(&s_t[i].h, (LONG)h);
         } else
-            fprintf(stderr, "[SEM] tabla llena: %08X queda con las funciones del juego\n", h);
+            fprintf(stderr, "[SEM] table full: %08X keeps the game's functions\n", h);
         ReleaseSRWLockExclusive(&s_cand);
         g_eax = ret;
     }

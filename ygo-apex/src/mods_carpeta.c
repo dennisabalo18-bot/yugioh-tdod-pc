@@ -58,7 +58,7 @@ static void juntar(const char *src, const char *dst)
             juntar(s, d);
             RemoveDirectoryA(s);
         } else if (!MoveFileExA(s, d, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED))
-            fprintf(stderr, "[MODS] no se pudo mover %s (error %lu)\n", s, GetLastError());
+            fprintf(stderr, "[MODS] could not move %s (error %lu)\n", s, GetLastError());
     } while (FindNextFileA(h, &fd));
     FindClose(h);
 }
@@ -98,7 +98,7 @@ void ygo_mods_acomodar(const char *root)
     g_n = 0;
     buscar(root, mods, 0);
     for (i = 0; i < g_n; i++) {
-        fprintf(stderr, "[MODS] acomodado: %s -> %s\n", g_hallados[i], mods);
+        fprintf(stderr, "[MODS] tidied: %s -> %s\n", g_hallados[i], mods);
         juntar(g_hallados[i], mods);
         strcpy(p, g_hallados[i]);
         /* the folder and its empty parents up to the port's folder */

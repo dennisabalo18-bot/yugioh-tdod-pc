@@ -49,8 +49,8 @@ static int modo(void)
         const char *dir = getenv("YGO_AJUSTES");
         snprintf(p, sizeof p, "%s%spng_original.txt", dir && *dir ? dir : "", dir && *dir ? "\\" : "");
         s_modo = GetFileAttributesA(p) == INVALID_FILE_ATTRIBUTES;
-        fprintf(stderr, "[PNG] %s\n", s_modo ? "filtro de filas nativo (se compara al principio)"
-                                             : "filtro de filas del juego (png_original.txt)");
+        fprintf(stderr, "[PNG] %s\n", s_modo ? "native row filter (compared at the start)"
+                                             : "game row filter (png_original.txt)");
     }
     return s_modo;
 }
@@ -124,10 +124,10 @@ void sub_00294C80(void)
         ReleaseSRWLockExclusive(&s_cand);
         if (!igual) {
             if (!InterlockedExchange(&s_malo[filtro], 1))
-                fprintf(stderr, "[PNG] filtro %u: fila distinta (%u bytes, bpp %u): queda el del juego\n",
+                fprintf(stderr, "[PNG] filter %u: different row (%u bytes, bpp %u): the game's stays\n",
                         filtro, n, bpp);
         } else if (s_prueba[filtro] == 0) {
-            fprintf(stderr, "[PNG] filtro %u: %d filas iguales, ahora nativo\n", filtro, PRUEBA);
+            fprintf(stderr, "[PNG] filter %u: %d equal rows, now native\n", filtro, PRUEBA);
         }
         diag_carga_png(0, ahora() - t0);
         return;

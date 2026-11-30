@@ -54,7 +54,7 @@ int ygo_auto_on(void)
     if (GetAsyncKeyState(VK_MBUTTON) & 0x8000) {
         ULONGLONG t = GetTickCount64();
         if (t - s_dijo > 2000u) {
-            fprintf(stderr, "[AUTO] boton del medio apretado: el juego pregunta encadenar\n");
+            fprintf(stderr, "[AUTO] middle button pressed: the game asks to chain\n");
             fflush(stderr);
         }
         s_dijo = t;
@@ -78,7 +78,7 @@ void sub_0004F440(void)
     if (MEM32(g_ecx + 0x48u) == 0u) {
         LONG on = (MEM32(g_esp + 4) & 0xFFu) != 0u;
         if (InterlockedExchange(&s_placa, on) != on) {
-            fprintf(stderr, "[AUTO] la placa del nombre %s\n", on ? "entra" : "sale");
+            fprintf(stderr, "[AUTO] the name plate %s\n", on ? "comes in" : "goes out");
             fflush(stderr);
         }
     }
@@ -101,7 +101,7 @@ void sub_00082280(void)
         MEM8(0x0066C079u) &= 0x7Fu;
         g_eax = (g_eax & 0xFFFF0000u) | 1u;
         g_esp += 4;                     /* ret */
-        fprintf(stderr, "[AUTO] pregunta de cadena salteada (desde %08X)\n", MEM32(g_esp - 4));
+        fprintf(stderr, "[AUTO] chain question skipped (from %08X)\n", MEM32(g_esp - 4));
         fflush(stderr);
         return;
     }
@@ -131,7 +131,7 @@ void sub_000BF9C0(void)
     if (s_on && (MEM32(g_esp + 4) & 1u) == 0u) {
         g_eax &= 0xFFFF0000u;
         g_esp += 4;                     /* ret */
-        fprintf(stderr, "[AUTO] pregunta de Juego Rapido o Trampa salteada (desde %08X)\n", MEM32(g_esp - 4));
+        fprintf(stderr, "[AUTO] Quick-Play or Trap question skipped (from %08X)\n", MEM32(g_esp - 4));
         fflush(stderr);
         return;
     }
@@ -158,8 +158,8 @@ void sub_000C07F0(void)
         g_edx = sd;
         g_eax = (g_eax & 0xFFFF0000u) | 1u;
         g_esp += 4;                     /* ret */
-        fprintf(stderr, "[AUTO] pregunta de activar salteada (%s, desde %08X)\n",
-                (MEM8(0x0066C07Bu) & 1u) ? "efecto encadenable" : "Juego Rapido o Trampa", MEM32(g_esp - 4));
+        fprintf(stderr, "[AUTO] activate question skipped (%s, from %08X)\n",
+                (MEM8(0x0066C07Bu) & 1u) ? "chainable effect" : "Quick-Play or Trap", MEM32(g_esp - 4));
         fflush(stderr);
         return;
     }
@@ -225,7 +225,7 @@ int ygo_auto_raton(float gx, float gy)
             ygo_as_set(on ? 2 : 0);
             g_nv2a_auto.on2 = on ? 0 : 1;
             xbox_MenuSaveSoon();
-            fprintf(stderr, "[AS] animaciones %s (clic en el botón)\n", on ? "apagadas" : "encendidas");
+            fprintf(stderr, "[ACE] animations %s (button click)\n", on ? "off" : "on");
             fflush(stderr);
             return 1;
         }
@@ -235,7 +235,7 @@ int ygo_auto_raton(float gx, float gy)
     ygo_auto_set(s_on ? 0 : 1);
     g_nv2a_auto.on = s_on ? 1 : 0;
     xbox_MenuSaveSoon();
-    fprintf(stderr, "[AUTO] %s (clic en la placa)\n", s_on ? "encendido" : "apagado");
+    fprintf(stderr, "[AUTO] %s (plate click)\n", s_on ? "on" : "off");
     fflush(stderr);
     return 1;
 }
@@ -292,7 +292,7 @@ fin:
     if (dec)
         IWICBitmapDecoder_Release(dec);
     if (!ok)
-        fprintf(stderr, "[AUTO] no se pudo leer %ls\n", p);
+        fprintf(stderr, "[AUTO] could not read %ls\n", p);
     return ok;
 }
 
@@ -335,7 +335,7 @@ static DWORD WINAPI auto_thread(LPVOID unused)
         g_nv2a_auto.px2[0] = a_rgba(&s_boton[0]);
         g_nv2a_auto.px2[1] = a_rgba(&s_boton[1]);
     }
-    fprintf(stderr, "[AUTO] listo (%s), dibujado por el kit dentro del cuadro\n", s_on ? "encendido" : "apagado");
+    fprintf(stderr, "[AUTO] ready (%s), drawn by the kit inside the frame\n", s_on ? "on" : "off");
     fflush(stderr);
     for (;;) {
         int duelo = en_duelo();

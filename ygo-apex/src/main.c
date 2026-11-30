@@ -785,11 +785,11 @@ static LONG WINAPI unhandled_filter(PEXCEPTION_POINTERS ep)
     fprintf(stderr, "[CRASH] unhandled 0x%08lX: closing the game\n",
             (unsigned long)ep->ExceptionRecord->ExceptionCode);
     fflush(stderr);
-    ygo_caja_volcar("falla del juego");
+    ygo_caja_volcar("game crash");
     {
         extern void ygo_marcar_error(const char *motivo);   /* perfil_dir.c: Configuración's report */
         char m[64];
-        snprintf(m, sizeof m, "falla 0x%08lX", (unsigned long)ep->ExceptionRecord->ExceptionCode);
+        snprintf(m, sizeof m, "crash 0x%08lX", (unsigned long)ep->ExceptionRecord->ExceptionCode);
         ygo_marcar_error(m);
     }
     _snwprintf(msg, 256,
@@ -1169,11 +1169,11 @@ static int host_main(void)
              * next to the exe, so say that, in both languages */
             static const char msg[] =
                 "No se encontró el juego: falta default.xbe en la carpeta Game, al lado de Yu-Gi-Oh.exe.\n\n"
-                "• Si tenés la ISO, arrastrala sobre \"Instalar juego desde ISO.bat\" (o copiá la ISO a la carpeta del port y abrí ese .bat).\n"
+                "• Si tenés la ISO, arrastrala sobre \"Install game from ISO.bat\" (o copiá la ISO a la carpeta del port y abrí ese .bat).\n"
                 "• Si copiás los archivos a mano, tienen que ir extraídos (default.xbe suelto), no el .iso.\n"
                 "• Hace falta tu propia copia de la versión PAL (Europa) de Xbox.\n\n"
                 "Game not found: default.xbe is missing from the Game folder next to Yu-Gi-Oh.exe.\n\n"
-                "• If you have the ISO, drag it onto \"Instalar juego desde ISO.bat\" (or copy the ISO to the port folder and open that .bat).\n"
+                "• If you have the ISO, drag it onto \"Install game from ISO.bat\" (or copy the ISO to the port folder and open that .bat).\n"
                 "• If you copy the files by hand, they must be extracted (default.xbe loose), not the .iso.\n"
                 "• You need your own copy of the PAL (Europe) Xbox release.";
             fprintf(stderr, "[FATAL] load XBE: no default.xbe in Game\\ (tried %s)\n", xbe_path);
@@ -1774,7 +1774,7 @@ static void fps_juego_set(int i)
     s_fps_monitor = i == 6;
     xbox_VblankHzSet(i == 6 ? fps_del_monitor() : k_fps_hz[i >= 0 && i < 6 ? i : 0]);
     if (i == 6)
-        fprintf(stderr, "[FPS] los del monitor: %u\n", xbox_VblankHz());
+        fprintf(stderr, "[FPS] the monitor's: %u\n", xbox_VblankHz());
 }
 static const xbox_menu_item k_fps_rows[] = {
     { "fps_juego", "Cuadros por segundo (F8)", k_fps_juego, fps_juego_get, fps_juego_set },
@@ -2172,9 +2172,9 @@ static void fast_mode_from_ini(void)
         if (!recomp_env(RENV_AUDIO_THREAD_PRIORITY))
             recomp_env_set(RENV_AUDIO_THREAD_PRIORITY, "highest");
     }
-    fprintf(stderr, "[PC] %u nucleos (%u hilos), RAM %llu MB: giro antes de dormir %s; perfil %s,"
-            " texturas mejoradas en memoria hasta %s MB\n",
-            s_pc_fisicos, s_pc_logicos, s_pc_ram_mb, getenv("RECOMP_WAIT_SPIN_US") ? "si" : "no",
+    fprintf(stderr, "[PC] %u cores (%u threads), RAM %llu MB: spin before sleeping %s; profile %s,"
+            " upgraded textures in memory up to %s MB\n",
+            s_pc_fisicos, s_pc_logicos, s_pc_ram_mb, getenv("RECOMP_WAIT_SPIN_US") ? "yes" : "no",
             k_perfil[s_perfil], getenv("RECOMP_TEXPACK_MB") ? getenv("RECOMP_TEXPACK_MB") : "1536");
     fprintf(stderr, "[rdr] modo experimental: %s\n",
             recomp_env(RENV_RUN_AHEAD) && strcmp(recomp_env(RENV_RUN_AHEAD), "0")
@@ -2344,6 +2344,13 @@ static void portable_defaults(void)
     if (!GetModuleFileNameA(NULL, root, sizeof root) || !(slash = strrchr(root, '\\')))
         return;
     *slash = 0;
+    /* 2026-11-30: the ISO .bat was renamed "Install game from ISO.bat"; an
+     * update copies the new one beside the old, so the old one goes */
+    snprintf(p, sizeof p, "%s\\Install game from ISO.bat", root);
+    if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) {
+        snprintf(p, sizeof p, "%s\\Instalar juego desde ISO.bat", root);
+        DeleteFileA(p);
+    }
     snprintf(game, sizeof game, "%s\\Game", root);
     /* the game anywhere inside Game\ (pasted whole, or in folders of its own) */
     if (!rdr_find_file(game, "default.xbe", p, sizeof p, 4))

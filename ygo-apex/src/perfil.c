@@ -237,7 +237,7 @@ static void nombre_al_juego(const wchar_t *w)
     n = (int)strlen(a);
     for (i = 0; i <= NOMBRE_MAX; i++)
         MEM8(NOMBRE_JUEGO + (uint32_t)i) = (uint8_t)(i < n ? a[i] : 0);
-    fprintf(stderr, "[PERFIL] nombre del juego: %s\n", a);
+    fprintf(stderr, "[PROFILE] game name: %s\n", a);
     fflush(stderr);
 }
 
@@ -348,7 +348,7 @@ fin:
     if (dec)
         IWICBitmapDecoder_Release(dec);
     if (!ok)
-        fprintf(stderr, "[PERFIL] no se pudo leer %ls\n", ruta);
+        fprintf(stderr, "[PROFILE] could not read %ls\n", ruta);
     return ok;
 }
 
@@ -1096,7 +1096,7 @@ static void mazo_abrir(int ch)          /* the game's thread, s_cs held */
     ygo_prestado_info_de(ch, &s_mazo.pi);
     if (!s_mazo.nf && !s_mazo.na)
         s_mazo.pi.puede = 0;            /* nothing to play with */
-    fprintf(stderr, "[PERFIL] mazo del rival: personaje %d, duelista %d, variante %d: %d fijas (%d distintas), %d al azar\n",
+    fprintf(stderr, "[PROFILE] opponent deck: character %d, duelist %d, variant %d: %d fixed (%d distinct), %d random\n",
             ch, d, r, s_mazo.totf, s_mazo.nf, s_mazo.na);
     fflush(stderr);
 }
@@ -2014,7 +2014,7 @@ fin:
     if (dec)
         IWICBitmapDecoder_Release(dec);
     if (!ok)
-        fprintf(stderr, "[PERFIL] no se pudo leer %ls\n", p);
+        fprintf(stderr, "[PROFILE] could not read %ls\n", p);
     return ok;
 }
 
@@ -2143,7 +2143,7 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
     leer_recurso("flecha_der.png", &s_flecha[1]);
     leer_recurso("foto_luz.png", &s_foto_luz);
     leer_recurso("../buscador/minis.png", &s_minis);
-    fprintf(stderr, "[PERFIL] listo (fondo %dx%d, boton %dx%d)\n", s_fondo.w, s_fondo.h, s_boton.w, s_boton.h);
+    fprintf(stderr, "[PROFILE] ready (background %dx%d, button %dx%d)\n", s_fondo.w, s_fondo.h, s_boton.w, s_boton.h);
 
     for (;;) {
         MSG m;
@@ -2323,7 +2323,7 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
                 /* comes in over 220 ms, with the doors sliding open */
                 ULONGLONG f;
                 if (!vb.shown) {
-                    fprintf(stderr, "[PERFIL] boton visible\n");
+                    fprintf(stderr, "[PROFILE] button visible\n");
                     fflush(stderr);
                     boton_desde = t;
                 }
@@ -2335,7 +2335,7 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
             }
         } else {
             if (vb.shown) {
-                fprintf(stderr, "[PERFIL] boton oculto (%s) %llu ms\n", !base ? "ventana" : !rueda ? "sin rueda" : "panel",
+                fprintf(stderr, "[PROFILE] button hidden (%s) %llu ms\n", !base ? "window" : !rueda ? "no wheel" : "panel",
                         (unsigned long long)GetTickCount64());
                 fflush(stderr);
             }
@@ -3004,7 +3004,7 @@ int ygo_perfil_raton(int over, float gx, float gy, int clic, int derecho)
                 s_sobre = NADA;
                 s_editando = 0;
                 cambio();
-                fprintf(stderr, "[PERFIL] abierto\n");
+                fprintf(stderr, "[PROFILE] opened\n");
                 fflush(stderr);
                 r = 2;
             }
@@ -3042,7 +3042,7 @@ int ygo_perfil_raton(int over, float gx, float gy, int clic, int derecho)
         s_cerrar_t = GetTickCount64();      /* the thread closes it when the doors are open again */
         soltar = 1;
         cambio();
-        fprintf(stderr, "[PERFIL] cerrado\n");
+        fprintf(stderr, "[PROFILE] closed\n");
         fflush(stderr);
         LeaveCriticalSection(&s_cs);
         return 2;

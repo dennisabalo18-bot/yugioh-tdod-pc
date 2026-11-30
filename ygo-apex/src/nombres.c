@@ -159,16 +159,16 @@ static void historia(uint32_t e, const char *name)
         const struct quitado *q = &s_ring[(s_prox - 1u - i) % NRING];
         if (q->e != e && (!name[0] || strcmp(q->name, name)))
             continue;
-        fprintf(stderr, "[NOMBRES]   antes: hace %llu ms se quito %08X \"%s\" (%s; tabla %u)",
+        fprintf(stderr, "[NAMES]   before: %llu ms ago %08X \"%s\" was removed (%s; table %u)",
                 (unsigned long long)(now - q->t), q->e, q->name,
-                q->e == e ? "misma entrada" : "mismo nombre", q->uses_tabla);
-        imprimir_pila(", llamado desde", q->ret, NRET);
+                q->e == e ? "same entry" : "same name", q->uses_tabla);
+        imprimir_pila(", called from", q->ret, NRET);
         if (++hay >= 12)
             break;
     }
     ReleaseSRWLockShared(&s_lock);
     if (!hay)
-        fprintf(stderr, "[NOMBRES]   no se quito antes (en los ultimos %u)\n", total);
+        fprintf(stderr, "[NAMES]   not removed before (in the last %u)\n", total);
 }
 
 static void mismos_nombres(uint32_t t, const char *name, uint32_t n)
@@ -184,7 +184,7 @@ static void mismos_nombres(uint32_t t, const char *name, uint32_t n)
             continue;
         leer_nombre(o, otro, sizeof otro, 1);
         if (!strcmp(otro, name)) {
-            fprintf(stderr, "[NOMBRES]   en la tabla hay otra entrada con ese nombre: %08X (usos %u), posicion %u\n",
+            fprintf(stderr, "[NAMES]   the table has another entry with that name: %08X (uses %u), position %u\n",
                     o, MEM32(o + 4), i);
             k++;
         }
@@ -203,9 +203,9 @@ void sub_00030BD0(void)
             int n = pila(g_esp, r, 16);
             leer_nombre(e, name, sizeof name, 1);
             InterlockedIncrement(&s_de_mas);
-            fprintf(stderr, "[NOMBRES] referencia de mas: %08X \"%s\" ya tenia %u usos; no se baja (vez %ld)\n",
+            fprintf(stderr, "[NAMES] extra reference: %08X \"%s\" already had %u uses; not lowered (time %ld)\n",
                     e, name, u, s_de_mas);
-            imprimir_pila("[NOMBRES]   pila:", r, n);
+            imprimir_pila("[NAMES]   stack:", r, n);
             historia(e, name);
             g_esp += 4;                  /* ret */
             return;
@@ -231,10 +231,10 @@ void sub_001AD030(void)
         int k = pila(g_esp, rr, 16);
         leer_nombre(e, name, sizeof name, 1);
         InterlockedIncrement(&s_salvados);
-        fprintf(stderr, "[NOMBRES] NO esta en la tabla: %08X \"%s\" (usos %u), tabla %08X con %u; "
-                "no se quita ni se libera (antes: cierre del juego) (vez %ld)\n",
+        fprintf(stderr, "[NAMES] NOT in the table: %08X \"%s\" (uses %u), table %08X with %u; "
+                "not removed or freed (before: game shutdown) (time %ld)\n",
                 e, name, legible(e, 8) ? MEM32(e + 4) : 0xFFFFFFFFu, t, n, s_salvados);
-        imprimir_pila("[NOMBRES]   pila:", rr, k);
+        imprimir_pila("[NAMES]   stack:", rr, k);
         mismos_nombres(t, name, n);
         historia(e, name);
         g_esp += 8;                      /* ret 4 */
@@ -250,6 +250,6 @@ void sub_001AD030(void)
 /* src/mascota.c calls it at each duel scene's end */
 void nombres_resumen(void)
 {
-    fprintf(stderr, "[NOMBRES] %ld nombres quitados, %ld salvados (no estaban), %ld referencias de mas\n",
+    fprintf(stderr, "[NAMES] %ld names removed, %ld saved (were not there), %ld extra references\n",
             s_quitados, s_salvados, s_de_mas);
 }

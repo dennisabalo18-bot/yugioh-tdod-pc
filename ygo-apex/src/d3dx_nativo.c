@@ -144,11 +144,11 @@ static void convertir(int fn, void (*juego)(void))
             InterlockedExchange(&s_mal[fn], 1);
             for (i = 0; i < len && MEM8(dst + i) == s_fila[i]; i++)
                 ;
-            fprintf(stderr, "[D3DX] %s: distinto en el byte %u de %u (juego %02X, nativo %02X): queda el del juego\n",
+            fprintf(stderr, "[D3DX] %s: different at byte %u of %u (game %02X, native %02X): the game's stays\n",
                     k_nom[fn], i, len, MEM8(dst + i), s_fila[i]);
         } else if (InterlockedDecrement(&s_prueba[fn]) == 0 && !s_dicho[fn]) {
             s_dicho[fn] = 1;
-            fprintf(stderr, "[D3DX] %s: 64 filas iguales al juego, ahora nativo\n", k_nom[fn]);
+            fprintf(stderr, "[D3DX] %s: 64 rows equal to the game, now native\n", k_nom[fn]);
         }
         ReleaseSRWLockExclusive(&s_cand);
         return;

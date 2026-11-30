@@ -133,7 +133,7 @@ static void esperas(double dur, int informar_ya)
     int i, j, nmax;
     AcquireSRWLockExclusive(&s_es_cand);
     if (informar_ya && (h != h0 || m != m0))
-        fprintf(stderr, "[CARGA] espera cuadro %.0f ms: giro: %ld respondidas despiertas, %ld que igual durmieron\n",
+        fprintf(stderr, "[LOAD] frame wait %.0f ms: spin: %ld answered awake, %ld that slept anyway\n",
                 dur, (long)(h - h0), (long)(m - m0));
     h0 = h;
     m0 = m;
@@ -147,11 +147,11 @@ static void esperas(double dur, int informar_ya)
                 }
         nmax = s_nes < 10 ? s_nes : 10;
         for (i = 0; i < nmax; i++)
-            fprintf(stderr, "[CARGA] espera cuadro %.0f ms: hilo %lu %s %08X %.1f ms (%d) desde %08X<%08X<%08X\n",
+            fprintf(stderr, "[LOAD] frame wait %.0f ms: thread %lu %s %08X %.1f ms (%d) from %08X<%08X<%08X\n",
                     dur, (unsigned long)s_es[i].tid, k_tipo[s_es[i].kind & 3], s_es[i].obj,
                     ms(s_es[i].t), s_es[i].n, s_es[i].a, s_es[i].b, s_es[i].c);
         if (s_es_perdidas)
-            fprintf(stderr, "[CARGA] espera cuadro %.0f ms: %d sin lugar en la tabla\n", dur, s_es_perdidas);
+            fprintf(stderr, "[LOAD] frame wait %.0f ms: %d without room in the table\n", dur, s_es_perdidas);
     }
     s_nes = 0;
     s_es_perdidas = 0;
@@ -344,8 +344,8 @@ static void informar(int n, double dur)
             continue;
         ordenar(ft, ntr);
         ordenar(fp, npi);
-        len = snprintf(linea, sizeof linea, "[CARGA] cuadro %.0f ms, hilo %lu%s, estado %u: %d muestras, espera %d%%, trabajo:",
-                       dur, (unsigned long)s_h[t].tid, s_h[t].tid == s_tid_carga ? " (principal)" : "",
+        len = snprintf(linea, sizeof linea, "[LOAD] frame %.0f ms, thread %lu%s, state %u: %d samples, wait %d%%, work:",
+                       dur, (unsigned long)s_h[t].tid, s_h[t].tid == s_tid_carga ? " (main)" : "",
                        estado, tot, esp * 100 / tot);
         for (i = 0; i < ntr && i < 8 && len < (int)sizeof linea - 120; i++)
             len += snprintf(linea + len, sizeof linea - (size_t)len, " %s %d%%,",
@@ -353,7 +353,7 @@ static void informar(int n, double dur)
         fprintf(stderr, "%s\n", linea);
         for (i = 0; i < npi && i < 6; i++)
             if (fp[i].c * 20 >= tot)    /* 5 % or more */
-                fprintf(stderr, "[CARGA]   pila %d%%: %s\n", fp[i].c * 100 / tot, fp[i].nom);
+                fprintf(stderr, "[LOAD]   stack %d%%: %s\n", fp[i].c * 100 / tot, fp[i].nom);
     }
 }
 
@@ -408,7 +408,7 @@ static void png(void (*f)(void))
         snprintf(p, sizeof p, "%s%sdiagnostico_cargas.txt", dir && *dir ? dir : "", dir && *dir ? "\\" : "");
         s_diag = GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
         if (s_diag)
-            fprintf(stderr, "[CARGA] diagnostico encendido (%s)\n", p);
+            fprintf(stderr, "[LOAD] diagnostics on (%s)\n", p);
     }
     if (s_diag && !s_hilo && DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(),
                                    &s_hilo, THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, FALSE, 0)) {
@@ -431,8 +431,8 @@ static void png(void (*f)(void))
     s_dentro = 0;
     s_n++;
     if (ms(t0) >= 2.0)
-        fprintf(stderr, "[CARGA] png %u: %.1f ms (filas %.1f ms, zlib %.1f ms, filtro %.1f ms,"
-                " transformaciones %.1f ms)\n",
+        fprintf(stderr, "[LOAD] png %u: %.1f ms (rows %.1f ms, zlib %.1f ms, filter %.1f ms,"
+                " transforms %.1f ms)\n",
                 s_n, ms(t0), ms(s_filas), ms(s_zlib), ms(s_filtro), ms(s_transf));
 }
 

@@ -332,7 +332,7 @@ static void al_restore(const uint16_t *prev)
 static void alias(int k, uint32_t id, uint32_t fx, uint32_t turno, const char *que)
 {
     if (s_nal >= NALIAS) {
-        fprintf(stderr, "[CARTAS] %u: %s SIN alias (tabla llena, NALIAS %d)\n", id, que, NALIAS);
+        fprintf(stderr, "[CARDS] %u: %s NO alias (table full, NALIAS %d)\n", id, que, NALIAS);
         return;
     }
     s_al[s_nal].k = (uint32_t)k;
@@ -340,7 +340,7 @@ static void alias(int k, uint32_t id, uint32_t fx, uint32_t turno, const char *q
     s_al[s_nal].fx = (uint16_t)fx;
     s_al[s_nal].turno = (uint16_t)turno;
     ++s_nal;
-    fprintf(stderr, "[CARTAS] %u: %s (como %u%s)\n", id, que, fx, turno ? ", boca abajo 1 vez por turno" : "");
+    fprintf(stderr, "[CARDS] %u: %s (as %u%s)\n", id, que, fx, turno ? ", face-down once per turn" : "");
 }
 
 int ygo_cartas_get(void) { return (int)s_off; }
@@ -439,7 +439,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     int k = k_de(id);
     uint32_t g;
     if (k < 0) {
-        fprintf(stderr, "[CARTAS] %u: no es una carta del juego\n", id);
+        fprintf(stderr, "[CARDS] %u: not a game card\n", id);
         return;
     }
     if (*datos)
@@ -452,7 +452,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
         s_copias_id[s_ncopias] = (uint16_t)id;
         s_copias_k[s_ncopias] = (uint16_t)k;
         s_copias_n[s_ncopias] = (uint16_t)(strtoul(copias, NULL, 10) & 3u);
-        fprintf(stderr, "[CARTAS] %u: hasta %u copias en el mazo\n", id, s_copias_n[s_ncopias]);
+        fprintf(stderr, "[CARDS] %u: up to %u copies in the deck\n", id, s_copias_n[s_ncopias]);
         ++s_ncopias;
     }
     if (*nombre && (g = texto_guest(nombre))) {
@@ -469,7 +469,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
         low[i] = 0;
         if (strstr(low, "naturia")) {
             s_naturia[k] = 1;
-            fprintf(stderr, "[CARTAS] %u: es Naturia (Acantilado puede invocarla)\n", id);
+            fprintf(stderr, "[CARDS] %u: is Naturia (Cliff can summon it)\n", id);
         }
     }
     if (*desc && (g = texto_guest(desc))) {
@@ -490,7 +490,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     if (!strcmp(efecto, "prision_dimensional")) {
         uint32_t e = efecto_de(id);
         if (!e) {
-            fprintf(stderr, "[CARTAS] %u: la carta no tiene entrada de efecto\n", id);
+            fprintf(stderr, "[CARDS] %u: card has no effect entry\n", id);
             return;
         }
         MEM32(e + 4) = FX_RESOLVER;
@@ -502,7 +502,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     } else if (!strcmp(efecto, "escudo_drenador")) {
         uint32_t e = efecto_de(id);
         if (!e) {
-            fprintf(stderr, "[CARTAS] %u: la carta no tiene entrada de efecto\n", id);
+            fprintf(stderr, "[CARDS] %u: card has no effect entry\n", id);
             return;
         }
         MEM32(e + 4) = FX_RESOLVER;
@@ -514,7 +514,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     } else if (!strcmp(efecto, "ciclon_cosmos")) {
         uint32_t e = efecto_de(id), t = efecto_de(ID_TIFON);
         if (!e || !t) {
-            fprintf(stderr, "[CARTAS] %u: la carta no tiene entrada de efecto\n", id);
+            fprintf(stderr, "[CARDS] %u: card has no effect entry\n", id);
             return;
         }
         memcpy((void *)XBOX_PTR(e + 4), (void *)XBOX_PTR(t + 4), 20);
@@ -523,7 +523,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     } else if (!strcmp(efecto, "golpe_fenix")) {
         uint32_t e = efecto_de(id), t = efecto_de(ID_TIFON);
         if (!e || !t) {
-            fprintf(stderr, "[CARTAS] %u: la carta no tiene entrada de efecto\n", id);
+            fprintf(stderr, "[CARDS] %u: card has no effect entry\n", id);
             return;
         }
         memcpy((void *)XBOX_PTR(e + 4), (void *)XBOX_PTR(t + 4), 20);
@@ -536,11 +536,11 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     else if (!strcmp(efecto, "des_lacooda"))
         alias(k, id, ID_LACOODA, ID_LACOODA, "Des Lacooda");
     else if (!strcmp(efecto, "hombre_nieve"))
-        alias(k, id, ID_COMEHOMBRES, 0, "Hombre de Nieve Comilon");
+        alias(k, id, ID_COMEHOMBRES, 0, "Gluttonous Snowman");
     else if (!strcmp(efecto, "golem_centinela"))
-        alias(k, id, ID_GUARDATUMBA, ID_LACOODA, "Golem Centinela");
+        alias(k, id, ID_GUARDATUMBA, ID_LACOODA, "Sentinel Golem");
     else if (!strcmp(efecto, "vidente")) {
-        alias(k, id, ID_SKELENGEL, 0, "Vidente");
+        alias(k, id, ID_SKELENGEL, 0, "Seer");
         s_k_vidente = k;
         s_txt_vidente = texto_guest("Selecciona 1 carta de tu mano para devolverla a tu Deck.");
     }
@@ -549,25 +549,25 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
         s_k_momonga = k_de(ID_MOMONGA);
     }
     else if (!strcmp(efecto, "soldado_brillo")) {
-        alias(k, id, ID_BARREL, ID_BARREL, "Soldado del Brillo Negro");
+        alias(k, id, ID_BARREL, ID_BARREL, "Black Luster Soldier");
         s_k_bls = k;
     }
     else if (!strcmp(efecto, "cosmo_naturia")) {
-        alias(k, id, ID_GARUDA, 0, "Cosmoremolacha Naturia");
+        alias(k, id, ID_GARUDA, 0, "Naturia Cosmobeet");
         s_k_cosmo = k;
     }
     else if (!strcmp(efecto, "chinche_naturia"))
         s_k_chinche = k;
     else if (!strcmp(efecto, "naturia_vanidosa")) {
-        alias(k, id, ID_MARYO, 0, "Naturia Vanidosa");
+        alias(k, id, ID_MARYO, 0, "Naturia Vain");
         s_k_vani = k;
     }
     else if (!strcmp(efecto, "berenjena_naturia")) {
-        alias(k, id, ID_FE, 0, "Berenjena Naturia");
+        alias(k, id, ID_FE, 0, "Naturia Eggplant");
         s_k_beren = k;
     }
     else if (!strcmp(efecto, "acantilado_naturia")) {
-        alias(k, id, ID_RATA, 0, "Acantilado Naturia");
+        alias(k, id, ID_RATA, 0, "Naturia Cliff");
         s_k_acant = k;
     }
     else if (!strcmp(efecto, "abare_ushioni")) {
@@ -575,7 +575,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
         s_k_abare = k;
     }
     else if (!strcmp(efecto, "goblin_entrenador")) {
-        alias(k, id, ID_GARUDA, 0, "Goblin Entrenador");
+        alias(k, id, ID_GARUDA, 0, "Goblin Trainer");
         s_k_goblin = k;
     }
     else if (!strcmp(efecto, "drillago"))
@@ -593,7 +593,7 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
     else if (!strcmp(efecto, "carga_poderoso")) {
         uint32_t e = efecto_de(id);
         if (!e) {
-            fprintf(stderr, "[CARTAS] %u: la carta no tiene entrada de efecto\n", id);
+            fprintf(stderr, "[CARDS] %u: card has no effect entry\n", id);
             return;
         }
         /* Magica Continua: como Estandarte del Valor (clase 2, resolver vacio) */
@@ -609,8 +609,8 @@ static void aplicar(uint32_t id, const char *nombre, const char *desc, const cha
         s_txt_elegir = texto_guest("Selecciona un monstruo de la lista para Invocarlo de Modo Especial.");
     }
     else if (*efecto)
-        fprintf(stderr, "[CARTAS] %u: efecto desconocido \"%s\"\n", id, efecto);
-    fprintf(stderr, "[CARTAS] %u (k %d): %s%s%s\n", id, k, nombre, *efecto ? ", efecto " : "", efecto);
+        fprintf(stderr, "[CARDS] %u: unknown effect \"%s\"\n", id, efecto);
+    fprintf(stderr, "[CARDS] %u (k %d): %s%s%s\n", id, k, nombre, *efecto ? ", effect " : "", efecto);
 }
 
 /* ---- premios (2026-11-14, pedido del usuario: las agregadas mas dificiles) --
@@ -712,14 +712,14 @@ static void premios_ajustar(void)
             hecho[r] = p;
             for (e = p; e < p + 4u * n; e += 4u)
                 if (!(MEM16(e + 2) & 0x1FFFu) && premio_de(MEM16(e)) < 0) {
-                    fprintf(stderr, "[PREMIOS] %u se suma al rival %d (lista %08X, en lugar de la %u que tenia peso 0)\n",
+                    fprintf(stderr, "[REWARDS] %u added to rival %d (list %08X, instead of %u which had weight 0)\n",
                             s_premio[i].id, s_premio[i].rival, p, MEM16(e));
                     MEM16(e) = (uint16_t)s_premio[i].id;
                     MEM16(e + 2) = (uint16_t)(s_premio[i].bits >= 0 ? s_premio[i].bits : 0x2000);
                     break;
                 }
             if (e >= p + 4u * n)
-                fprintf(stderr, "[PREMIOS] %u: el rival %d no tiene entradas de peso 0 en la lista %08X\n",
+                fprintf(stderr, "[REWARDS] %u: rival %d has no weight-0 entries in list %08X\n",
                         s_premio[i].id, s_premio[i].rival, p);
         }
     }
@@ -735,7 +735,7 @@ static void premios_ajustar(void)
     for (d = 0; d < 32u; ++d)
         for (r = 0; r < 2u; ++r)
             cambios += premio_lista(MEM32(0x00453FC8u + 16u * d + 4u * r), MEM16(0x00453FD0u + 16u * d + 2u * r));
-    fprintf(stderr, "[PREMIOS] pesos del mod: %d cartas, %d entradas cambiadas en %d listas\n", s_npremio, cambios, s_nlistas);
+    fprintf(stderr, "[REWARDS] mod weights: %d cards, %d entries changed in %d lists\n", s_npremio, cambios, s_nlistas);
 }
 
 /* Antes de que arranque el juego (main.c): los datos del mod. */
@@ -850,7 +850,7 @@ void ygo_cartas_limites(void)
     for (i = 0; i < s_ncopias; ++i) {
         uint32_t a = 0x00665896u + s_copias_k[i];
         if (s_copias_k[i] && MEM8(a) > s_copias_n[i] && MEM8(a) <= 3u) {
-            fprintf(stderr, "[CARTAS] %u: el limite guardado era %u, ahora %u\n", s_copias_id[i], MEM8(a),
+            fprintf(stderr, "[CARDS] %u: saved limit was %u, now %u\n", s_copias_id[i], MEM8(a),
                     s_copias_n[i]);
             MEM8(a) = (uint8_t)s_copias_n[i];
         }
@@ -872,7 +872,7 @@ void ygo_cartas_limites(void)
         tope = s_copias_n[i] > en_mazo ? s_copias_n[i] : en_mazo;
         c = MEM8(0x00651E70u + 0xCC1u + k);
         if (c > tope && c <= 3u) {
-            fprintf(stderr, "[CARTAS] %u: %u copias en el cofre, limite %u (en el mazo %u) -> %u\n",
+            fprintf(stderr, "[CARDS] %u: %u copies in the chest, limit %u (in the deck %u) -> %u\n",
                     s_copias_id[i], c, s_copias_n[i], en_mazo, tope);
             MEM8(0x00651E70u + 0xCC1u + k) = (uint8_t)tope;
         }
@@ -911,7 +911,7 @@ static void con_limite(void (*f)(void), const char *que)
     MEM8(COFRE(k)) = puesto;
     f();
     MEM8(COFRE(k)) = (uint8_t)(antes + (uint8_t)(MEM8(COFRE(k)) - puesto));
-    fprintf(stderr, "[CARTAS] mazo: k %u limitada a %d (en el cofre %u) en %s -> %u\n", k, n, antes, que,
+    fprintf(stderr, "[CARDS] deck: k %u limited to %d (in the chest %u) in %s -> %u\n", k, n, antes, que,
             g_eax & 0xFFu);
 }
 
@@ -971,10 +971,10 @@ static void escudo_drenador(uint32_t ctx)
             sub_000C8DF0();
             g_esp += 8;
         }
-        fprintf(stderr, "[CARTAS] Escudo drenador: ataque del jugador %u (casilla %u) negado; el jugador %u gana %u LP\n",
+        fprintf(stderr, "[CARDS] Draining Shield: attack by player %u (slot %u) negated; player %u gains %u LP\n",
                 p, z, yo, atk);
     } else
-        fprintf(stderr, "[CARTAS] Escudo drenador: sin atacante (jugador %u, casilla %u)\n", p, z);
+        fprintf(stderr, "[CARDS] Draining Shield: no attacker (player %u, slot %u)\n", p, z);
     g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
     g_eax &= 0xFFFF0000u;
     g_esp += 4;                         /* ret */
@@ -1007,12 +1007,12 @@ void sub_000AF600(void)
                 PUSH32(g_esp, 0x000B845Bu);
                 sub_000C69A0();
                 g_esp += 12;
-                fprintf(stderr, "[CARTAS] Prision dimensional: atacante del jugador %u, casilla %u, desterrado\n",
+                fprintf(stderr, "[CARDS] Dimensional Prison: attacker of player %u, slot %u, banished\n",
                         p, z);
             } else
-                fprintf(stderr, "[CARTAS] Prision dimensional: el atacante no puede ser afectado\n");
+                fprintf(stderr, "[CARDS] Dimensional Prison: the attacker cannot be affected\n");
         } else
-            fprintf(stderr, "[CARTAS] Prision dimensional: sin atacante (jugador %u, casilla %u)\n", p, z);
+            fprintf(stderr, "[CARDS] Dimensional Prison: no attacker (player %u, slot %u)\n", p, z);
         g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
         g_eax &= 0xFFFF0000u;
         g_esp += 4;                     /* ret */
@@ -1186,15 +1186,15 @@ void sub_000AB150(void)
 {
     uint32_t ctx = MEM32(g_esp + 4);
     int cic = es_k(ctx, s_k_ciclon), fen = es_k(ctx, s_k_fenix);
-    const char *nom = cic ? "Ciclon del cosmos" : "Golpe de viento de ala de fenix";
+    const char *nom = cic ? "Cosmic Cyclone" : "Phoenix Wing Wind Blast";
     uint32_t sb, si, di, bp, p, z, c;
     {   /* 2026-11-12: el Hombre de Nieve (como Come Hombres, mismo resolver) se
          * destruyo a si mismo; queda anotado a quien apunta al resolver */
         int i;
         for (i = 0; i < s_nal; ++i)
             if (es_k(ctx, (int)s_al[i].k))
-                fprintf(stderr, "[CARTAS] resolver de la carta k %u (como %u): duenio %u, objetivo jugador %u "
-                        "casilla %u carta k %u, anulada %u, estado %u\n", s_al[i].k, s_al[i].fx,
+                fprintf(stderr, "[CARDS] resolve of card k %u (as %u): owner %u, target player %u "
+                        "slot %u card k %u, negated %u, state %u\n", s_al[i].k, s_al[i].fx,
                         MEM8(ctx + 2) & 1u, MEM8(ctx + 0xC) & 1u, MEM8(ctx + 0xD),
                         carta_en(MEM8(ctx + 0xC), MEM8(ctx + 0xD)), (MEM8(ctx + 4) >> 2) & 1u,
                         MEM8(ctx + 0xA) & 7u);
@@ -1208,9 +1208,9 @@ void sub_000AB150(void)
     z = MEM8(ctx + 0xD);
     c = carta_en(p, z);
     if (MEM8(ctx + 4) & 4u)
-        fprintf(stderr, "[CARTAS] %s: anulada\n", nom);
+        fprintf(stderr, "[CARDS] %s: negated\n", nom);
     else if ((MEM8(ctx + 0xA) & 7u) != 1u || !c)
-        fprintf(stderr, "[CARTAS] %s: sin objetivo (jugador %u, casilla %u)\n", nom, p, z);
+        fprintf(stderr, "[CARDS] %s: no target (player %u, slot %u)\n", nom, p, z);
     else if (cic) {
         PUSH32(g_esp, 0);
         PUSH32(g_esp, z);
@@ -1218,14 +1218,14 @@ void sub_000AB150(void)
         PUSH32(g_esp, 0x000B845Bu);
         sub_000C69A0();
         g_esp += 12;
-        fprintf(stderr, "[CARTAS] %s: destierra la carta k %u (jugador %u, casilla %u)\n", nom, c, p, z);
+        fprintf(stderr, "[CARDS] %s: banishes card k %u (player %u, slot %u)\n", nom, c, p, z);
     } else {
         PUSH32(g_esp, z);
         PUSH32(g_esp, p);
         PUSH32(g_esp, 0x000B4D51u);
         sub_000C8470();
         g_esp += 8;
-        fprintf(stderr, "[CARTAS] %s: la carta k %u (jugador %u, casilla %u) va arriba del Deck\n", nom, c, p, z);
+        fprintf(stderr, "[CARDS] %s: card k %u (player %u, slot %u) goes to the top of the Deck\n", nom, c, p, z);
     }
     g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
     ret16(0);
@@ -1265,10 +1265,10 @@ void sub_0009A290(void)
             PUSH32(g_esp, 0x000AF74Eu);
             sub_00081150();
             g_esp += 16;
-            fprintf(stderr, "[CARTAS] Krebons (jugador %u, casilla %u): paga 800 LP (tenia %u), ataque negado\n",
+            fprintf(stderr, "[CARDS] Krebons (player %u, slot %u): pays 800 LP (had %u), attack negated\n",
                     d, z, lp);
         } else
-            fprintf(stderr, "[CARTAS] Krebons (jugador %u, casilla %u): %u LP, no alcanza para pagar 800\n",
+            fprintf(stderr, "[CARDS] Krebons (player %u, slot %u): %u LP, not enough to pay 800\n",
                     d, z, lp);
         g_eax = sa; g_ebx = sb; g_ecx = sc; g_edx = sd; g_esi = si; g_edi = di; g_ebp = bp;
     }
@@ -1293,7 +1293,7 @@ static int es_disparo(uint32_t estado)
     if (k < 0 || ((MEM16(0x0066BA8Eu) >> 5) & 0x7Fu) != estado
             || (MEM32(0x0066BA80u) & 0xFFFFu) != (uint32_t)k)
         return 0;
-    fprintf(stderr, "[CARTAS] Sincronizador de Basura llamado (jugador %u, tipo %u): se registra el disparo\n",
+    fprintf(stderr, "[CARDS] Junk Synchron called (player %u, type %u): trigger recorded\n",
             MEM32(0x0066BA7Cu) & 1u, (MEM16(0x0066BA8Eu) >> 2) & 7u);
     return 1;
 }
@@ -1307,7 +1307,7 @@ static int es_caius(uint32_t estado)
     if (k < 0 || ((MEM16(0x0066BA8Eu) >> 5) & 0x7Fu) != estado
             || (MEM32(0x0066BA80u) & 0xFFFFu) != (uint32_t)k)
         return 0;
-    fprintf(stderr, "[CARTAS] Caius llamado (jugador %u, tipo %u): se registra el disparo (como Buscador de dragon)\n",
+    fprintf(stderr, "[CARDS] Caius called (player %u, type %u): trigger recorded (as Dragon Seeker)\n",
             MEM32(0x0066BA7Cu) & 1u, (MEM16(0x0066BA8Eu) >> 2) & 7u);
     return 1;
 }
@@ -1334,7 +1334,7 @@ void sub_00093FA0(void)
         sub_00093FA0_pad();
     cosmo_llamada();
     if (colocar)
-        cosmo_maquina(0u, 1, "Colocar");
+        cosmo_maquina(0u, 1, "Set");
 }
 
 /* Las maquinas de Llamada (despacho sub_00095A30; tipo = (u16 0x66BA8E >> 2)
@@ -1363,7 +1363,7 @@ void sub_00094610(void)
         como_buscador(sub_00094610_pad);
     else
         sub_00094610_pad();
-    cosmo_maquina(est, est == 4u, "Llamada por Sacrificio");
+    cosmo_maquina(est, est == 4u, "Tribute Summon");
 }
 
 /* la busqueda del efecto (arg: k): la entrada de Senju (las cerezas: la de
@@ -1513,7 +1513,7 @@ void sub_000B1220(void)
         sub_000C1B80();
         g_esp += 12;
         if (!(g_eax & 0xFFFFu)) {
-            fprintf(stderr, "[CARTAS] Sincronizador de Basura: no hay monstruos de Nivel 2 o menor en el Cementerio\n");
+            fprintf(stderr, "[CARDS] Junk Synchron: no Level 2 or lower monsters in the Graveyard\n");
             break;
         }
         PUSH32(g_esp, p);
@@ -1521,7 +1521,7 @@ void sub_000B1220(void)
         sub_000D39D0();
         g_esp += 4;
         if (!g_eax) {
-            fprintf(stderr, "[CARTAS] Sincronizador de Basura: sin casilla libre\n");
+            fprintf(stderr, "[CARDS] Junk Synchron: no free slot\n");
             break;
         }
         PUSH32(g_esp, s_txt_pregunta);
@@ -1532,7 +1532,7 @@ void sub_000B1220(void)
         break;
     case 0x7F:
         if (!MEM16(0x00660B8Cu)) {
-            fprintf(stderr, "[CARTAS] Sincronizador de Basura: el jugador %u dijo que no\n", p);
+            fprintf(stderr, "[CARDS] Junk Synchron: player %u said no\n", p);
             break;
         }
         PUSH32(g_esp, s_txt_elegir);
@@ -1557,7 +1557,7 @@ void sub_000B1220(void)
     case 0x7D: {
         uint32_t i = MEM16(0x00658556u) + (MEM8(0x00658555u) & 3u), e, pd, c;
         if (i >= MEM16(0x006589DCu)) {
-            fprintf(stderr, "[CARTAS] Sincronizador de Basura: eleccion %u fuera de la lista\n", i);
+            fprintf(stderr, "[CARDS] Junk Synchron: choice %u out of the list\n", i);
             break;
         }
         e = MEM32(0x0065855Cu + 8u * i);
@@ -1580,8 +1580,8 @@ void sub_000B1220(void)
         PUSH32(g_esp, 0x000B0A46u);
         sub_000961F0();
         g_esp += 20 + 4;
-        fprintf(stderr, "[CARTAS] Sincronizador de Basura (jugador %u): llama del Cementerio la carta k %u "
-                "(imagen %u) en defensa\n", p, c, c < NCARTAS ? MEM16(T_IMAGEN + 2u * c) : 0u);
+        fprintf(stderr, "[CARDS] Junk Synchron (player %u): calls card k %u from the Graveyard "
+                "(image %u) in defense\n", p, c, c < NCARTAS ? MEM16(T_IMAGEN + 2u * c) : 0u);
         ret = 0x7Cu;
         break;
     }
@@ -1625,8 +1625,8 @@ void sub_000C7C50(void)
     if (pe && como_sangan(MEM32(pe) & 0x7FFFu)) {
         uint32_t c = MEM32(pe) & 0x7FFFu;
         uint16_t ia = MEM16(T_IMAGEN + 2u * c);
-        fprintf(stderr, "[CARTAS] %s va al Cementerio por batalla: pasa por Sangan\n",
-                c == (uint32_t)s_k_acant ? "Acantilado Naturia" : "Berenjena Naturia");
+        fprintf(stderr, "[CARDS] %s goes to the Graveyard by battle: goes through Sangan\n",
+                c == (uint32_t)s_k_acant ? "Naturia Cliff" : "Naturia Eggplant");
         MEM16(T_IMAGEN + 2u * c) = (uint16_t)ID_SANGAN;
         sub_000C7C50_pad();
         MEM16(T_IMAGEN + 2u * c) = ia;
@@ -1634,7 +1634,7 @@ void sub_000C7C50(void)
     }
     if (k >= 0 && pe && (MEM32(pe) & 0x7FFFu) == (uint32_t)k) {
         uint16_t id = MEM16(T_IMAGEN + 2u * (uint32_t)k);
-        fprintf(stderr, "[CARTAS] Cerezas Naturia va al Cementerio (causa %u): pasa por Momonga agil\n",
+        fprintf(stderr, "[CARDS] Naturia Cherries goes to the Graveyard (cause %u): goes through Agile Momonga\n",
                 MEM32(g_esp + 0x14) & 0xFFFFu);
         MEM16(T_IMAGEN + 2u * (uint32_t)k) = (uint16_t)ID_MOMONGA;
         sub_000C7C50_pad();
@@ -1657,7 +1657,7 @@ void sub_000B13A0(void)
     st = MEM8(0x0066BFBCu);
     if (st == 0x80u) {
         s_cer_n = 0;
-        fprintf(stderr, "[CARTAS] Cerezas Naturia (jugador %u): busca copias en el Deck\n", p);
+        fprintf(stderr, "[CARDS] Naturia Cherries (player %u): looks for copies in the Deck\n", p);
         ret16(0x7Fu);
         return;
     }
@@ -1674,7 +1674,7 @@ void sub_000B13A0(void)
     r = g_eax & 0xFFFFu;
     if (st == 0x7Du && r == 0x7Fu) {
         ++s_cer_n;
-        fprintf(stderr, "[CARTAS] Cerezas Naturia (jugador %u): invoca la copia %d boca abajo en defensa\n",
+        fprintf(stderr, "[CARDS] Naturia Cherries (player %u): summons copy %d face-down in defense\n",
                 p, s_cer_n);
         if (s_cer_n >= 2) {
             uint32_t sa = g_eax, sb = g_ebx, sc = g_ecx, sd = g_edx, si = g_esi, di = g_edi, bp = g_ebp;
@@ -1690,7 +1690,7 @@ void sub_000B13A0(void)
             g_eax &= 0xFFFF0000u;           /* 0 = termino */
         }
     } else if (r == 0)
-        fprintf(stderr, "[CARTAS] Cerezas Naturia (jugador %u): fin (estado 0x%X)\n", p, st);
+        fprintf(stderr, "[CARDS] Naturia Cherries (player %u): end (state 0x%X)\n", p, st);
 }
 
 /* ---- vidente --------------------------------------------------------------
@@ -1716,18 +1716,18 @@ static void vidente(uint32_t ctx)
     uint32_t sb = g_ebx, si = g_esi, di = g_edi, bp = g_ebp;
     uint32_t p = MEM8(ctx + 2) & 1u, st = MEM32(0x0066BFBCu) & 0xFFu, r = 0;
     if (MEM8(ctx + 4) & 4u) {
-        fprintf(stderr, "[CARTAS] Vidente: anulada\n");
+        fprintf(stderr, "[CARDS] Seer: negated\n");
     } else if (st == 0x80u) {
         PUSH32(g_esp, 2u);
         PUSH32(g_esp, p);
         PUSH32(g_esp, 0x000AD650u);
         sub_000C8EF0();
         g_esp += 8;
-        fprintf(stderr, "[CARTAS] Vidente (jugador %u): roba 2\n", p);
+        fprintf(stderr, "[CARDS] Seer (player %u): draws 2\n", p);
         r = 0x7Fu;
     } else if (st == 0x7Fu) {
         if (MEM8(0x0065D0A8u + p * 0x13F8u) == 0) {
-            fprintf(stderr, "[CARTAS] Vidente: sin cartas en la mano\n");
+            fprintf(stderr, "[CARDS] Seer: no cards in hand\n");
         } else {
             s_vid_sel = 1;
             PUSH32(g_esp, 0);
@@ -1755,7 +1755,7 @@ static void vidente(uint32_t ctx)
         PUSH32(g_esp, 0x000B0196u);
         sub_00081150();
         g_esp += 16;
-        fprintf(stderr, "[CARTAS] Vidente (jugador %u): la carta %u de la mano vuelve al Deck, barajado\n", p, i);
+        fprintf(stderr, "[CARDS] Seer (player %u): hand card %u returns to the Deck, shuffled\n", p, i);
         r = 0x64u;
     }
     g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
@@ -1893,7 +1893,7 @@ void sub_00099980(void)
             static int said;
             if (said < 20) {
                 ++said;
-                fprintf(stderr, "[CARTAS] Drillago (jugador %u, casilla %u): puede atacar directo\n", p, z);
+                fprintf(stderr, "[CARDS] Drillago (player %u, slot %u): can attack directly\n", p, z);
                 fflush(stderr);
             }
             g_eax = (g_eax & 0xFFFF0000u) | 1u;
@@ -2001,7 +2001,7 @@ void sub_0009EC80(void)
             if (carta_en(yo, z) != (uint32_t)s_k_goblin || !(MEM8(s) & 2u) || (MEM8(s + 0x8Cu) & 0x20u))
                 continue;
             if (mano_normal(yo) < 0) {
-                fprintf(stderr, "[CARTAS] Goblin Entrenador (jugador %u): sin monstruos normales en la mano\n", yo);
+                fprintf(stderr, "[CARDS] Goblin Trainer (player %u): no Normal monsters in hand\n", yo);
                 break;
             }
             {
@@ -2012,7 +2012,7 @@ void sub_0009EC80(void)
                 g_esp += 4;
                 g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
             }
-            fprintf(stderr, "[CARTAS] Goblin Entrenador (jugador %u, casilla %u): disparo de la End Phase\n", yo, z);
+            fprintf(stderr, "[CARDS] Goblin Trainer (player %u, slot %u): End Phase trigger\n", yo, z);
             break;
         }
         fflush(stderr);
@@ -2034,14 +2034,14 @@ void sub_000B6DA0(void)
     p = MEM8(ctx + 2) & 1u;
     st = MEM8(0x0066BFBCu);
     if (MEM8(ctx + 4) & 4u) {
-        fprintf(stderr, "[CARTAS] Goblin Entrenador: anulado\n");
+        fprintf(stderr, "[CARDS] Goblin Trainer: negated\n");
         st = 0;
     }
     switch (st) {
     case 0x80: {
         int i = mano_normal(p);
         if (i < 0) {
-            fprintf(stderr, "[CARTAS] Goblin Entrenador (jugador %u): sin monstruos normales en la mano\n", p);
+            fprintf(stderr, "[CARDS] Goblin Trainer (player %u): no Normal monsters in hand\n", p);
             break;
         }
         if (p) {
@@ -2051,7 +2051,7 @@ void sub_000B6DA0(void)
             PUSH32(g_esp, 0x000AB0DFu);
             sub_000C6D90();
             g_esp += 12;
-            fprintf(stderr, "[CARTAS] Goblin Entrenador (CPU): la carta %d de la mano (k %u) al fondo del Deck\n",
+            fprintf(stderr, "[CARDS] Goblin Trainer (CPU): hand card %d (k %u) to the bottom of the Deck\n",
                     i, mano_k(p, (uint32_t)i));
             ret = 0x7Du;
             break;
@@ -2068,7 +2068,7 @@ void sub_000B6DA0(void)
     }
     case 0x7F:
         if (!MEM16(0x00660B8Cu)) {
-            fprintf(stderr, "[CARTAS] Goblin Entrenador: el jugador %u dijo que no\n", p);
+            fprintf(stderr, "[CARDS] Goblin Trainer: player %u said no\n", p);
             break;
         }
         {
@@ -2111,7 +2111,7 @@ void sub_000B6DA0(void)
         i = MEM32(0x006633DCu);
         k = mano_k(p, i);
         if (!es_normal(k)) {
-            fprintf(stderr, "[CARTAS] Goblin Entrenador: la carta %u de la mano (k %u) no es un monstruo normal\n", i, k);
+            fprintf(stderr, "[CARDS] Goblin Trainer: hand card %u (k %u) is not a Normal monster\n", i, k);
             ret = 0x7Fu;                /* el mensaje otra vez (la respuesta sigue en Si) */
             break;
         }
@@ -2121,7 +2121,7 @@ void sub_000B6DA0(void)
         PUSH32(g_esp, 0x000AB0DFu);
         sub_000C6D90();
         g_esp += 12;
-        fprintf(stderr, "[CARTAS] Goblin Entrenador (jugador %u): la carta %u de la mano (k %u) al fondo del Deck\n",
+        fprintf(stderr, "[CARDS] Goblin Trainer (player %u): hand card %u (k %u) to the bottom of the Deck\n",
                 p, i, k);
         ret = 0x7Du;
         break;
@@ -2132,7 +2132,7 @@ void sub_000B6DA0(void)
         PUSH32(g_esp, 0x000AD650u);
         sub_000C8EF0();
         g_esp += 8;
-        fprintf(stderr, "[CARTAS] Goblin Entrenador (jugador %u): roba 1\n", p);
+        fprintf(stderr, "[CARDS] Goblin Trainer (player %u): draws 1\n", p);
         ret = 0x7Cu;
         break;
     default:
@@ -2231,7 +2231,7 @@ void sub_000968D0(void)
     if (st == 0x3Eu) {
         uint32_t i = MEM16(0x00658556u) + (MEM8(0x00658555u) & 3u);
         s_bls_attr1 = atributo(MEM32(0x0065855Cu + 8u * i) & 0x7FFFu);
-        fprintf(stderr, "[CARTAS] Soldado del Brillo Negro: primer desterrado de atributo %u\n", s_bls_attr1);
+        fprintf(stderr, "[CARDS] Black Luster Soldier: first banished of attribute %u\n", s_bls_attr1);
         fflush(stderr);
     }
     s_bls_lista = 1;
@@ -2382,7 +2382,7 @@ void sub_000B3510(void)
     p = MEM8(ctx + 0xC) & 1u;
     z = MEM8(ctx + 0xD);
     if (MEM8(ctx + 4) & 4u)
-        fprintf(stderr, "[CARTAS] Soldado del Brillo Negro: efecto anulado\n");
+        fprintf(stderr, "[CARDS] Black Luster Soldier: effect negated\n");
     else if (z < 5u && carta_en(p, z)) {
         PUSH32(g_esp, z);
         PUSH32(g_esp, p);
@@ -2397,12 +2397,12 @@ void sub_000B3510(void)
             PUSH32(g_esp, 0x000B845Bu);
             sub_000C69A0();
             g_esp += 12;
-            fprintf(stderr, "[CARTAS] Soldado del Brillo Negro (jugador %u): destierra el monstruo del jugador %u, casilla %u\n",
+            fprintf(stderr, "[CARDS] Black Luster Soldier (player %u): banishes the monster of player %u, slot %u\n",
                     yo, p, z);
         } else
-            fprintf(stderr, "[CARTAS] Soldado del Brillo Negro: el objetivo no puede ser afectado\n");
+            fprintf(stderr, "[CARDS] Black Luster Soldier: the target cannot be affected\n");
     } else
-        fprintf(stderr, "[CARTAS] Soldado del Brillo Negro: sin objetivo (jugador %u, casilla %u)\n", p, z);
+        fprintf(stderr, "[CARDS] Black Luster Soldier: no target (player %u, slot %u)\n", p, z);
     zs = bls_casilla(yo);
     if (zs >= 0)
         marcar_ataco(yo, (uint32_t)zs, 1);     /* no puede atacar este turno */
@@ -2427,7 +2427,7 @@ static void bls_ataque(uint32_t p, uint32_t at)
     s_bls_at.za = za;
     s_bls_at.zd = zd;
     s_bls_at.kdef = carta_en(p ^ 1u, zd);
-    fprintf(stderr, "[CARTAS] Soldado del Brillo Negro (jugador %u, casilla %u) ataca la casilla %u (carta k %u)\n",
+    fprintf(stderr, "[CARDS] Black Luster Soldier (player %u, slot %u) attacks slot %u (card k %u)\n",
             p, za, zd, s_bls_at.kdef);
     fflush(stderr);
 }
@@ -2439,7 +2439,7 @@ static void bls_segundo(void)
         return;
     if (carta_en(s_bls_at.p, s_bls_at.za) != (uint32_t)s_k_bls) {
         s_bls_at.activo = 0;            /* el Soldado ya no esta */
-        fprintf(stderr, "[CARTAS] Soldado del Brillo Negro: ya no esta en el Campo (jugador %u, casilla %u), sin segundo ataque\n",
+        fprintf(stderr, "[CARDS] Black Luster Soldier: no longer on the Field (player %u, slot %u), no second attack\n",
                 s_bls_at.p, s_bls_at.za);
         return;
     }
@@ -2447,12 +2447,12 @@ static void bls_segundo(void)
         return;                         /* el atacado sigue ahi (o la batalla no termino) */
     s_bls_at.activo = 0;
     if (s_bls_usado) {
-        fprintf(stderr, "[CARTAS] Soldado del Brillo Negro: destruyo al atacado, pero ya uso un efecto este turno\n");
+        fprintf(stderr, "[CARDS] Black Luster Soldier: destroyed the attacked monster, but already used an effect this turn\n");
         return;
     }
     s_bls_usado = 1;
     marcar_ataco(s_bls_at.p, s_bls_at.za, 0);
-    fprintf(stderr, "[CARTAS] Soldado del Brillo Negro (jugador %u): destruyo al atacado, puede atacar otra vez\n",
+    fprintf(stderr, "[CARDS] Black Luster Soldier (player %u): destroyed the attacked monster, can attack again\n",
             s_bls_at.p);
     fflush(stderr);
 }
@@ -2514,8 +2514,8 @@ static void isaac_batalla(uint32_t b, uint32_t at)
         if (zo >= 5u || !(MEM16(o) & 8u) || carta_en(p ^ 1u, zo) != ko)
             continue;
         if (!s_isaac.activo || s_isaac.p != (p ^ 1u) || s_isaac.z != zo || s_isaac.k != ko)
-            fprintf(stderr, "[CARTAS] Isaac (jugador %u, casilla %u) destruye en batalla la carta k %u "
-                    "(jugador %u, casilla %u): se destierra\n", p, z, ko, p ^ 1u, zo);
+            fprintf(stderr, "[CARDS] Isaac (player %u, slot %u) destroys card k %u in battle "
+                    "(player %u, slot %u): banished\n", p, z, ko, p ^ 1u, zo);
         s_isaac.activo = 1;
         s_isaac.hecho = 0;
         s_isaac.p = p ^ 1u;
@@ -2549,8 +2549,8 @@ static void real_batalla(uint32_t b)
         if (zo >= 5u || !(MEM16(o) & 8u) || carta_en(p ^ 1u, zo) != ko)
             continue;
         if (!s_real[p ^ 1u].activo || s_real[p ^ 1u].k != ko)
-            fprintf(stderr, "[CARTAS] Caballero Real (jugador %u, casilla %u) destruye en batalla la carta k %u "
-                    "(jugador %u, casilla %u)\n", p, z, ko, p ^ 1u, zo);
+            fprintf(stderr, "[CARDS] Royal Knight (player %u, slot %u) destroys card k %u in battle "
+                    "(player %u, slot %u)\n", p, z, ko, p ^ 1u, zo);
         s_real[p ^ 1u].activo = 1;
         s_real[p ^ 1u].k = ko;
         s_real[p ^ 1u].yo = p;
@@ -2566,7 +2566,7 @@ static void real_cementerio(uint32_t p, uint32_t pe)
     k = s_real[p].k;
     yo = s_real[p].yo;
     def = (MEM32(T_DATOS + 4u * k) & 511u) * 10u;
-    fprintf(stderr, "[CARTAS] Caballero Real: la carta k %u (jugador %u) va al Cementerio; el jugador %u gana %u LP\n",
+    fprintf(stderr, "[CARDS] Royal Knight: card k %u (player %u) goes to the Graveyard; player %u gains %u LP\n",
             k, p, yo, def);
     fflush(stderr);
     if (def) {
@@ -2602,7 +2602,7 @@ static int isaac_al_cementerio(uint32_t p, uint32_t z, uint32_t pe)
         return 0;
     s_isaac.activo = 0;
     s_isaac.hecho = 1;
-    fprintf(stderr, "[CARTAS] Isaac: fin de batalla de la carta k %u (jugador %u): a desterrados (como Macrocosmos)\n",
+    fprintf(stderr, "[CARDS] Isaac: end of battle of card k %u (player %u): to banished (as Macrocosmos)\n",
             s_isaac.k, p);
     fflush(stderr);
     s_isaac_macro = 1;
@@ -2640,7 +2640,7 @@ void sub_000CA130(void)
     uint32_t p = (MEM16(0x0065F948u) >> 15) & 1u, z = MEM16(0x0065F94Au);
     if ((MEM32(0x00660154u) & 0x7Fu) == 0u && s_isaac.activo && p == s_isaac.p && z == s_isaac.z
             && carta_en(p, z) == s_isaac.k) {
-        fprintf(stderr, "[CARTAS] Isaac: la carta k %u (jugador %u, casilla %u) sale del Campo hacia desterrados (orden 0x54)\n",
+        fprintf(stderr, "[CARDS] Isaac: card k %u (player %u, slot %u) leaves the Field to banished (order 0x54)\n",
                 s_isaac.k, p, z);
         fflush(stderr);
         s_isaac_macro = 1;
@@ -2721,7 +2721,7 @@ static void isaac_cementerio(void)
     s_isaac.hecho = 1;
     s_isaac_redibujar = 1;
     isaac_redibujar();
-    fprintf(stderr, "[CARTAS] Isaac: la carta k %u (jugador %u) pasa del Cementerio a desterrados (Cementerio %u, desterrados %u)\n",
+    fprintf(stderr, "[CARDS] Isaac: card k %u (player %u) moves from the Graveyard to banished (Graveyard %u, banished %u)\n",
             s_isaac.k, p, n - 1u, m);
     fflush(stderr);
 }
@@ -2771,7 +2771,7 @@ void sub_0007F8D0(void)
         if (p != at && (MEM16(b) & 1u))
             continue;                   /* ataque directo: no hay atacado */
         if (MEM16(e + 0xA)) {
-            fprintf(stderr, "[CARTAS] Guerrero de la Fortaleza (jugador %u, casilla %u): sin dano de batalla (era %u)\n",
+            fprintf(stderr, "[CARDS] Fortress Warrior (player %u, slot %u): no battle damage (was %u)\n",
                     p, z, MEM16(e + 0xA));
             MEM16(e + 0xA) = 0;
         }
@@ -2781,10 +2781,10 @@ void sub_0007F8D0(void)
         if (!s_fort_usado[p][z] || s_fort_usado[p][z] == clave) {
             s_fort_usado[p][z] = clave;
             MEM16(e) = (uint16_t)(fl & ~8u);
-            fprintf(stderr, "[CARTAS] Guerrero de la Fortaleza (jugador %u, casilla %u): no se destruye en batalla\n",
+            fprintf(stderr, "[CARDS] Fortress Warrior (player %u, slot %u): not destroyed in battle\n",
                     p, z);
         } else
-            fprintf(stderr, "[CARTAS] Guerrero de la Fortaleza (jugador %u, casilla %u): ya se salvo este turno\n",
+            fprintf(stderr, "[CARDS] Fortress Warrior (player %u, slot %u): already saved this turn\n",
                     p, z);
     }
 }
@@ -2847,7 +2847,7 @@ void sub_000BB830(void)
         for (z = 0; z < 5u && !r; ++z)
             if (carta_en(yo, z))
                 r = caius_anotar(ctx, yo, z);
-        fprintf(stderr, "[CARTAS] Caius (CPU): objetivo jugador %u casilla %u\n", MEM8(ctx + 0xC) & 1u, MEM8(ctx + 0xD));
+        fprintf(stderr, "[CARDS] Caius (CPU): target player %u slot %u\n", MEM8(ctx + 0xC) & 1u, MEM8(ctx + 0xD));
     } else if (!MEM8(0x0066BFC1u)) {
         uint32_t lado = op, zona = 5u, cas = 0, hay = 0;
         for (z = 0; z <= 10u; ++z)
@@ -2910,9 +2910,9 @@ void sub_000AB0F0(void)
     z = MEM8(ctx + 0xD);
     c = carta_en(p, z);
     if (MEM8(ctx + 4) & 4u)
-        fprintf(stderr, "[CARTAS] Caius: anulado\n");
+        fprintf(stderr, "[CARDS] Caius: negated\n");
     else if ((MEM8(ctx + 0xA) & 7u) != 1u || !c)
-        fprintf(stderr, "[CARTAS] Caius: sin objetivo (jugador %u, casilla %u)\n", p, z);
+        fprintf(stderr, "[CARDS] Caius: no target (player %u, slot %u)\n", p, z);
     else {
         int oscuro = z < 5u && ((MEM32(T_DATOS + 4u * c) >> 29) & 7u) == 2u;
         PUSH32(g_esp, 0);
@@ -2928,8 +2928,8 @@ void sub_000AB0F0(void)
             sub_000C8BC0();
             g_esp += 8;
         }
-        fprintf(stderr, "[CARTAS] Caius (jugador %u): destierra la carta k %u (jugador %u, casilla %u)%s\n",
-                yo, c, p, z, oscuro ? ", era de OSCURIDAD: 1000 de dano al adversario" : "");
+        fprintf(stderr, "[CARDS] Caius (player %u): banishes card k %u (player %u, slot %u)%s\n",
+                yo, c, p, z, oscuro ? ", was DARK: 1000 damage to the opponent" : "");
     }
     g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
     ret16(0);
@@ -2978,8 +2978,8 @@ void sub_000B2D10(void)
         PUSH32(g_esp, 0x000B2F2Eu);
         sub_000C8BC0();
         g_esp += 8;
-        fprintf(stderr, "[CARTAS] Abare Ushioni (jugador %u, casilla %u): %s, 1000 de dano %s\n",
-                p, z, acerto ? "acerto" : "fallo", acerto ? "al adversario" : "a su duenio");
+        fprintf(stderr, "[CARDS] Abare Ushioni (player %u, slot %u): %s, 1000 damage %s\n",
+                p, z, acerto ? "hit" : "missed", acerto ? "to the opponent" : "to its owner");
         g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
         ret16(0xAu);
     }
@@ -3029,7 +3029,7 @@ static void acant_lista(uint32_t p)
     }
     MEM16(0x006589DCu) = (uint16_t)m;
     g_eax = m;
-    fprintf(stderr, "[CARTAS] Acantilado Naturia (jugador %u): %u Naturia de Nivel 4 o menor en el Deck\n", p, m);
+    fprintf(stderr, "[CARDS] Naturia Cliff (player %u): %u Level 4 or lower Naturia in the Deck\n", p, m);
 }
 
 void sub_000B0FF0(void)
@@ -3047,7 +3047,7 @@ void sub_000B0FF0(void)
     sub_000B0FF0_pad();
     s_acant_lista = 0;
     MEM16(T_IMAGEN + 2u * (uint32_t)s_k_acant) = ia;
-    fprintf(stderr, "[CARTAS] Acantilado Naturia (jugador %u): resolver de Rata gigante, estado 0x%X -> 0x%X\n",
+    fprintf(stderr, "[CARDS] Naturia Cliff (player %u): resolve of Giant Rat, state 0x%X -> 0x%X\n",
             MEM8(ctx + 2) & 1u, st, g_eax & 0xFFFFu);
 }
 
@@ -3073,7 +3073,7 @@ static void beren_lista(uint32_t p)
     }
     MEM16(0x006589DCu) = (uint16_t)m;
     g_eax = m;
-    fprintf(stderr, "[CARTAS] Berenjena Naturia (jugador %u): %u Naturia en el Cementerio\n", p, m);
+    fprintf(stderr, "[CARDS] Naturia Eggplant (player %u): %u Naturia in the Graveyard\n", p, m);
 }
 
 void sub_000BABA0(void)
@@ -3100,8 +3100,8 @@ void sub_000A9570(void)
         sub_000A9570_pad();
         return;
     }
-    fprintf(stderr, "[CARTAS] Berenjena Naturia (jugador %u): objetivo %s (k %u)\n", MEM8(ctx + 2) & 1u,
-            (MEM8(ctx + 0xA) & 7u) == 2u ? "elegido" : "ninguno",
+    fprintf(stderr, "[CARDS] Naturia Eggplant (player %u): target %s (k %u)\n", MEM8(ctx + 2) & 1u,
+            (MEM8(ctx + 0xA) & 7u) == 2u ? "chosen" : "none",
             (MEM16(ctx + 0xC) | ((uint32_t)MEM16(ctx + 0xE) << 16)) & 0x7FFFu);
     ib = MEM16(T_IMAGEN + 2u * (uint32_t)s_k_beren);
     MEM16(T_IMAGEN + 2u * (uint32_t)s_k_beren) = (uint16_t)ID_FE;
@@ -3153,8 +3153,8 @@ void sub_00082140(void)
     if (s_k_vani > 0 && zona == 0u && z < 5u && carta_en(p, z) == (uint32_t)s_k_vani
             && (MEM8(p * 0x13F8u + z * 0x9Cu + 0x0065D0D2u) & 2u)) {
         int ok = vani_magica_trampa(act) && (MEM8(act + 2) & 1u) != p && vani_pareja(p, z) >= 0;
-        fprintf(stderr, "[CARTAS] Naturia Vanidosa (jugador %u, casilla %u): %s responder a la carta k %u\n",
-                p, z, ok ? "puede" : "no puede", act ? MEM16(act) & 0x7FFFu : 0u);
+        fprintf(stderr, "[CARDS] Naturia Vain (player %u, slot %u): %s respond to card k %u\n",
+                p, z, ok ? "can" : "cannot", act ? MEM16(act) & 0x7FFFu : 0u);
         g_eax = (g_eax & 0xFFFF0000u) | (ok ? 0x41u : 1u);
         g_esp += 4;
         return;
@@ -3210,8 +3210,8 @@ void sub_000B71A0(void)
         sub_00081150();
         g_esp += 16;
     }
-    fprintf(stderr, "[CARTAS] Naturia Vanidosa (jugador %u): sacrifica la casilla %u y la %d; %s la carta k %u\n",
-            p, z, z2, z2 >= 0 && vani_magica_trampa(act) ? "niega y destruye" : "no niega",
+    fprintf(stderr, "[CARDS] Naturia Vain (player %u): tributes slot %u and %d; %s card k %u\n",
+            p, z, z2, z2 >= 0 && vani_magica_trampa(act) ? "negates and destroys" : "does not negate",
             act ? MEM16(act) & 0x7FFFu : 0u);
     g_ebx = sb; g_esi = si; g_edi = di; g_ebp = bp;
     ret16(0);
@@ -3248,8 +3248,8 @@ static int chinche_ataque(uint32_t p, uint32_t at)
     PUSH32(g_esp, 0x000AD211u);
     sub_00081150();
     g_esp += 16;
-    fprintf(stderr, "[CARTAS] Chinche Hedionda Naturia (jugador %u, casilla %u): atacan a la carta k %u (casilla %u); "
-            "va al Cementerio, ataque negado y fin de la Battle Phase\n", d, zc, c, z);
+    fprintf(stderr, "[CARDS] Naturia Stinkbug (player %u, slot %u): card k %u (slot %u) is attacked; "
+            "goes to the Graveyard, attack negated and Battle Phase ends\n", d, zc, c, z);
     g_eax = sa; g_ebx = sb; g_ecx = sc; g_edx = sd; g_esi = si; g_edi = di; g_ebp = bp;
     return 1;
 }
@@ -3320,7 +3320,7 @@ static void cosmo_registrar(const char *que)
         return;
     z = casilla_libre(d);
     if (z < 0) {
-        fprintf(stderr, "[CARTAS] Cosmoremolacha Naturia (jugador %u): el adversario llamo, pero no hay casilla libre\n", d);
+        fprintf(stderr, "[CARDS] Naturia Cosmobeet (player %u): the opponent called, but there is no free slot\n", d);
         return;
     }
     {
@@ -3331,7 +3331,7 @@ static void cosmo_registrar(const char *que)
         g_esp += 4;
         g_eax = sa; g_ebx = sb; g_ecx = sc; g_edx = sd; g_esi = si; g_edi = di; g_ebp = bp;
     }
-    fprintf(stderr, "[CARTAS] Cosmoremolacha Naturia (jugador %u): %s del adversario (carta k %u); disparo registrado\n",
+    fprintf(stderr, "[CARDS] Naturia Cosmobeet (player %u): %s of the opponent (card k %u); trigger recorded\n",
             d, que, MEM32(0x0066BA80u) & 0x7FFFu);
     fflush(stderr);
 }
@@ -3353,13 +3353,13 @@ static int cosmo_resolver(uint32_t p)
 {
     uint32_t sb = g_ebx, sc = g_ecx, sd = g_edx, si = g_esi, di = g_edi, bp = g_ebp;
     uint32_t st = MEM8(0x0066BFBCu), ret = 0;
-    fprintf(stderr, "[CARTAS] Cosmoremolacha Naturia (jugador %u): resolver, estado %02X\n", p, st);
+    fprintf(stderr, "[CARDS] Naturia Cosmobeet (player %u): resolve, state %02X\n", p, st);
     if (st == 0x80u) {
         int i = mano_indice(p, (uint32_t)s_k_cosmo);
         if (i < 0)
-            fprintf(stderr, "[CARTAS] Cosmoremolacha Naturia (jugador %u): ya no esta en la mano\n", p);
+            fprintf(stderr, "[CARDS] Naturia Cosmobeet (player %u): no longer in hand\n", p);
         else if (casilla_libre(p) < 0)
-            fprintf(stderr, "[CARTAS] Cosmoremolacha Naturia (jugador %u): sin casilla libre\n", p);
+            fprintf(stderr, "[CARDS] Naturia Cosmobeet (player %u): no free slot\n", p);
         else {
             uint32_t e = 0x0065D77Cu + p * 0x13F8u + 8u * (uint32_t)i;
             MEM32(0x006633DCu) = (uint32_t)i;
@@ -3377,7 +3377,7 @@ static int cosmo_resolver(uint32_t p)
             PUSH32(g_esp, 0x000B8C54u);
             sub_000963C0();
             g_esp += 16;
-            fprintf(stderr, "[CARTAS] Cosmoremolacha Naturia (jugador %u): Llamada Especial desde la mano (carta %d)\n", p, i);
+            fprintf(stderr, "[CARDS] Naturia Cosmobeet (player %u): Special Summon from hand (card %d)\n", p, i);
             ret = 0x7Eu;
         }
     }
@@ -3419,9 +3419,9 @@ void ygo_cartas_paso_ataque(void)
     {
         uint32_t d = p ^ 1u, z = (at >> 13) & 7u, c = z < 5u ? carta_en(d, z) : 0u;
         if (c && c < NCARTAS && s_naturia[c]) {
-            fprintf(stderr, "[CARTAS] ataque del jugador %u a la casilla %u del %u: Naturia k %u\n", p, z, d, c);
+            fprintf(stderr, "[CARDS] attack by player %u on slot %u of %u: Naturia k %u\n", p, z, d, c);
             if (!chinche_ataque(p, at))
-                fprintf(stderr, "[CARTAS] Chinche Hedionda Naturia: no actua (no esta boca arriba en el Campo del %u, o el atacado esta boca abajo)\n", d);
+                fprintf(stderr, "[CARDS] Naturia Stinkbug: does not act (not face-up on the Field of %u, or the attacked monster is face-down)\n", d);
             fflush(stderr);
         }
     }
@@ -3439,8 +3439,8 @@ void sub_000C7980(void)
         sub_000C7980_pad();
         return;
     }
-    fprintf(stderr, "[CARTAS] %s sacrificada (jugador %u, casilla %u): pasa por Sangan\n",
-            c == (uint32_t)s_k_acant ? "Acantilado Naturia" : "Berenjena Naturia", pp, z);
+    fprintf(stderr, "[CARDS] %s tributed (player %u, slot %u): goes through Sangan\n",
+            c == (uint32_t)s_k_acant ? "Naturia Cliff" : "Naturia Eggplant", pp, z);
     fflush(stderr);
     ia = MEM16(T_IMAGEN + 2u * c);
     MEM16(T_IMAGEN + 2u * c) = (uint16_t)ID_SANGAN;
@@ -3468,10 +3468,10 @@ void sub_000A4EC0(void)
             if (carta_en(p, z) != (uint32_t)s_k_vani || !(MEM8(p * 0x13F8u + z * 0x9Cu + 0x0065D0D2u) & 2u))
                 continue;
             if (vani_pareja(p, z) < 0) {
-                fprintf(stderr, "[CARTAS] Naturia Vanidosa (jugador %u): falta otro Naturia boca arriba\n", p);
+                fprintf(stderr, "[CARDS] Naturia Vain (player %u): another face-up Naturia is missing\n", p);
                 break;
             }
-            fprintf(stderr, "[CARTAS] Naturia Vanidosa (jugador %u, casilla %u): puede encadenar a la carta k %u\n",
+            fprintf(stderr, "[CARDS] Naturia Vain (player %u, slot %u): can chain to card k %u\n",
                     p, z, MEM16(act) & 0x7FFFu);
             fflush(stderr);
             g_eax = (g_eax & 0xFFFF0000u) | 1u;
@@ -3491,7 +3491,7 @@ void sub_000D9420_pad(void);
 void sub_000D9720_pad(void);
 void sub_000D9420(void)
 {
-    fprintf(stderr, "[COFRE] sub_000D9420 (vuelve a contar el cofre con el mazo: %u cartas)\n", MEM16(0x0066649Au));
+    fprintf(stderr, "[CHEST] sub_000D9420 (recounts the chest with the deck: %u cards)\n", MEM16(0x0066649Au));
     fflush(stderr);
     sub_000D9420_pad();
 }
@@ -3504,13 +3504,13 @@ void sub_000D9720(void)
         extern uint32_t ygo_ram(uint32_t a);
         uint32_t o = ygo_ram(g_edi + 0x10u) ? MEM32(g_edi + 0x10u) : 0u;
         uint32_t dios = ygo_ram(o + 0x74u) ? MEM32(o + 0x74u) : 99u;
-        fprintf(stderr, "[COFRE] dios elegido: grupo %u (pantalla %08X objeto %08X) (ranura %u de [PREMIOS])\n", dios, g_edi, o, dios);
+        fprintf(stderr, "[CHEST] god chosen: group %u (screen %08X object %08X) (slot %u of [REWARDS])\n", dios, g_edi, o, dios);
         {
             extern void ygo_premios_dioses_hecho(uint32_t scr);
             ygo_premios_dioses_hecho(g_edi);    /* premios.c: the gods' sign goes away */
         }
     }
-    fprintf(stderr, "[COFRE] sub_000D9720 (suma copias al cofre)\n");
+    fprintf(stderr, "[CHEST] sub_000D9720 (adds copies to the chest)\n");
     fflush(stderr);
     sub_000D9720_pad();
     {
@@ -3538,13 +3538,13 @@ void ygo_cofre_vigilar(void)
         if (++cambios <= 12u) {
             SYSTEMTIME t;
             GetLocalTime(&t);
-            fprintf(stderr, "[COFRE] %02u:%02u:%02u k %u (imagen %u%s): %u -> %u copias\n", t.wHour, t.wMinute,
+            fprintf(stderr, "[CHEST] %02u:%02u:%02u k %u (image %u%s): %u -> %u copies\n", t.wHour, t.wMinute,
                     t.wSecond, k, MEM16(T_IMAGEN + 2u * k), s_naturia[k] ? ", Naturia" : "", ant[k], c);
         }
         ant[k] = c;
     }
     if (cambios > 12u)
-        fprintf(stderr, "[COFRE] ... %u cambios en total (cofre cargado o rearmado)\n", cambios);
+        fprintf(stderr, "[CHEST] ... %u changes in total (chest loaded or rebuilt)\n", cambios);
     if (cambios)
         fflush(stderr);
     /* 2026-11-20: the Ganga de arrancada diagnostics ([CAMPO], memory search,
@@ -3565,7 +3565,7 @@ void sub_00081EF0(void)
     uint32_t a = MEM32(g_esp + 4);
     if (s_k_beren > 0 && (a & 0x7FFFu) == (uint32_t)s_k_beren
             && MEM16(T_IMAGEN + 2u * (uint32_t)s_k_beren) != (uint16_t)ID_SANGAN) {
-        fprintf(stderr, "[CARTAS] Berenjena Naturia: disparo de Volteo descartado (solo al ir del Campo al Cementerio)\n");
+        fprintf(stderr, "[CARDS] Naturia Eggplant: Flip trigger discarded (only when going from the Field to the Graveyard)\n");
         fflush(stderr);
         g_eax = 0;
         g_esp += 4;
@@ -3589,7 +3589,7 @@ uint32_t ygo_cartas_mascara_cadena(uint32_t mask)
         return mask;
     for (z = 0; z < 5u; ++z)
         if (carta_en(0, z) == (uint32_t)s_k_vani && (MEM8(z * 0x9Cu + 0x0065D0D2u) & 2u) && vani_pareja(0, z) >= 0) {
-            fprintf(stderr, "[CARTAS] Naturia Vanidosa (casilla %u): eleccion de la cadena, mascara %02X -> %02X\n",
+            fprintf(stderr, "[CARDS] Naturia Vain (slot %u): chain choice, mask %02X -> %02X\n",
                     z, mask, mask | 0xE0u);
             fflush(stderr);
             return mask | 0xE0u;

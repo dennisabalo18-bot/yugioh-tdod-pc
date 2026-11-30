@@ -130,7 +130,7 @@ static int carta_hd(uint32_t id, img *m)
     p[MAX_PATH - 1] = 0;
     if (leer_jpg(p, m))
         return 1;
-    fprintf(stderr, "[AS] sin la carta grande %ls\n", p);
+    fprintf(stderr, "[ACE] no large card %ls\n", p);
     return 0;
 }
 
@@ -1506,7 +1506,7 @@ static DWORD WINAPI as_hilo(LPVOID unused)
     InterlockedExchange(&s_espera, 0);
     InterlockedExchange(&s_fin, 0);
     InterlockedExchange(&s_activo, 0);
-    fprintf(stderr, "[AS] terminada\n");
+    fprintf(stderr, "[ACE] finished\n");
     fflush(stderr);
     return 0;
 }
@@ -1601,11 +1601,11 @@ static int empezar(uint32_t k, int lado, int zona)
         InterlockedExchange(&s_espera, 0);
         return 0;
     }
-    fprintf(stderr, "[AS] carta %u (k %u) del %s en la casilla %d: lienzo %dx%d, \"%ls\"%s, estilo %s\n", id, k,
-            lado ? "rival" : "jugador", zona, OW, OH, s_nombre, s_ojos ? ", con ojos" : "",
-            s_est->estilo == RAYO ? (s_est->boca[0] >= 0 ? "rayo (boca)" : "rayo (cielo)")
-            : s_est->estilo == DESCENSO ? "descenso" : s_est->estilo == RITUAL ? "ritual"
-            : s_est->estilo == MAGO ? "magia oscura" : "carga");
+    fprintf(stderr, "[ACE] card %u (k %u) of the %s in square %d: canvas %dx%d, \"%ls\"%s, style %s\n", id, k,
+            lado ? "opponent" : "player", zona, OW, OH, s_nombre, s_ojos ? ", with eyes" : "",
+            s_est->estilo == RAYO ? (s_est->boca[0] >= 0 ? "lightning (mouth)" : "lightning (sky)")
+            : s_est->estilo == DESCENSO ? "descent" : s_est->estilo == RITUAL ? "ritual"
+            : s_est->estilo == MAGO ? "dark magic" : "charge");
     fflush(stderr);
     return 1;
 }
@@ -1622,7 +1622,7 @@ void sub_00046B30(void)
 {
     if (s_activo && !s_entregada) {
         InterlockedExchange(&s_entregada, 1);
-        fprintf(stderr, "[AS] la carta, al juego (su colocación)\n");
+        fprintf(stderr, "[ACE] the card goes to the game (its placement)\n");
         fflush(stderr);
     }
     sub_00046B30_pad();
@@ -1668,7 +1668,7 @@ void sub_00095A30(void)
                 static uint32_t dicho;
                 if (dicho != (tipo << 16 | k)) {
                     dicho = tipo << 16 | k;
-                    fprintf(stderr, "[AS] llamada tipo %u (carta k %u, jugador %d): todavía sin animación\n", tipo, k, p);
+                    fprintf(stderr, "[ACE] call type %u (card k %u, player %d): no animation yet\n", tipo, k, p);
                 }
             }
         } else if (MEM32(0x0066BA7Cu) & 0x4000u) {
@@ -1682,7 +1682,7 @@ void sub_00095A30(void)
                 for (i = 0; i < s_nvistas[p]; i++)
                     ya |= s_vistas[p][i] == id;
                 if (s_modo == 1 && ya) {
-                    fprintf(stderr, "[AS] carta %u ya mostrada en este duelo\n", id);
+                    fprintf(stderr, "[ACE] card %u already shown in this duel\n", id);
                 } else if ((InterlockedExchange(&s_vista, 0), empezar(k, p, zona))) {
                     if (!ya && s_nvistas[p] < 8)
                         s_vistas[p][s_nvistas[p]++] = id;
@@ -1720,7 +1720,7 @@ int ygo_as_ver(int masc)
         if (MEM16(T_IMAGEN + 2u * k) == id)
             break;
     if (!id || k >= 1400u) {
-        fprintf(stderr, "[AS] Ver Invocación: sin carta para la mascota %d (modelo %d)\n", masc, m);
+        fprintf(stderr, "[ACE] View Summon: no card for mascot %d (model %d)\n", masc, m);
         fflush(stderr);
         return 0;
     }
@@ -1730,7 +1730,7 @@ int ygo_as_ver(int masc)
         return 0;
     }
     InterlockedExchange(&s_espera, 0);  /* nothing waits for a preview */
-    fprintf(stderr, "[AS] Ver Invocación desde el Perfil (mascota %d)\n", masc);
+    fprintf(stderr, "[ACE] View Summon from the Profile (mascot %d)\n", masc);
     fflush(stderr);
     return 1;
 }

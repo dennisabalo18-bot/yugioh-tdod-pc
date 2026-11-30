@@ -197,7 +197,7 @@ fin:
     if (dec)
         IWICBitmapDecoder_Release(dec);
     if (!buf)
-        fprintf(stderr, "[FUNDAS] no pude leer %s\n", a);
+        fprintf(stderr, "[SLEEVES] could not read %s\n", a);
     return buf;
 }
 
@@ -263,7 +263,7 @@ static void componer_sin(uint64_t hash, int f, int m)
     int x, y;
     if (f <= 0 || f >= NARTE) {
         nv2a_tex_pack_override(hash, 0, 0, NULL);
-        fprintf(stderr, "[FUNDAS] clasica\n");
+        fprintf(stderr, "[SLEEVES] classic\n");
         return;
     }
     if (m < 0 || m >= NMARCO)
@@ -291,7 +291,7 @@ static void componer_sin(uint64_t hash, int f, int m)
             nv2a_reverso_rival(tex, TW, TH);
         else
             nv2a_tex_pack_override(hash, TW, TH, tex);
-        fprintf(stderr, "[FUNDAS] %016llX: %s con marco %s\n", (unsigned long long)hash, k_arte[f], k_marco[m]);
+        fprintf(stderr, "[SLEEVES] %016llX: %s with frame %s\n", (unsigned long long)hash, k_arte[f], k_marco[m]);
     }
     free(arte);
     free(marco);
@@ -358,7 +358,7 @@ static uint32_t *tapete_leer(IWICImagingFactory *wic, const char *nombre, UINT *
             && SUCCEEDED(IWICBitmapSource_CopyPixels(cv, NULL, w * 4, w * h * 4, (BYTE *)px)))) {
         free(px);
         px = NULL;
-        fprintf(stderr, "[TAPETE] no pude leer %s\n", a);
+        fprintf(stderr, "[MAT] could not read %s\n", a);
     }
     if (cv) IWICBitmapSource_Release(cv);
     if (fr) IWICBitmapFrameDecode_Release(fr);
@@ -386,7 +386,7 @@ static DWORD WINAPI tapete_hilo(LPVOID unused)
         if (tapete_efectivo() == t) {   /* still the one asked for */
             nv2a_tapete(px, w, h);
             ygo_tapete_fx_base(px, w, h);
-            fprintf(stderr, "[TAPETE] %s%s\n", t > 0 && t < NARTE ? k_arte[t] : "clasico", px ? "" : " (el del juego)");
+            fprintf(stderr, "[MAT] %s%s\n", t > 0 && t < NARTE ? k_arte[t] : "classic", px ? "" : " (the game's)");
         }
         free(px);
         /* another one asked meanwhile: go again; else done */
@@ -419,7 +419,7 @@ static DWORD WINAPI tapete_rival_hilo(LPVOID unused)
             uint32_t *px = f > 0 && f < NARTE ? tapete_leer(wic, k_arte[f], &w, &h) : NULL;
             hecho = f;
             nv2a_tapete_rival(px, w, h);
-            fprintf(stderr, "[TAPETE] rival: %s\n", f > 0 && f < NARTE ? k_arte[f] : "el del juego");
+            fprintf(stderr, "[MAT] opponent: %s\n", f > 0 && f < NARTE ? k_arte[f] : "the game's");
             free(px);
         }
         Sleep(100);
@@ -486,7 +486,7 @@ void ygo_fundas_cuadro(void)
         aplicar();
         InterlockedExchange(&s_tap_forzado, -1);
         tapete_pedir();
-        fprintf(stderr, "[FUNDAS] fuera del duelo: vuelven tu funda y tu tapete\n");
+        fprintf(stderr, "[SLEEVES] outside the duel: your sleeve and mat are back\n");
     }
 }
 
@@ -519,7 +519,7 @@ void ygo_fundas_tick(void)
             s_prest_f = pf;
             if (pf > 0) {
                 componer(REVERSO, pf, RIVAL_MARCO);
-                fprintf(stderr, "[FUNDAS] tuya: la del mazo prestado (personaje %d)\n", pc);
+                fprintf(stderr, "[SLEEVES] yours: the borrowed deck's (character %d)\n", pc);
             } else
                 aplicar();
             InterlockedExchange(&s_tap_forzado, pf > 0 ? pf : -1);
