@@ -6118,6 +6118,41 @@ static int pad_manda(const XBOX_INPUT_STATE *n)
     return manda;
 }
 
+/* 2026-11-30 (the user, with a PS5 pad: "no te moves con el stick, solo con
+ * las flechas"): the game moves its cursors with the d-pad only (its key
+ * layer, sub_00028FE0/sub_00029140, is the buttons word); the sticks are read
+ * apart (sub_00028F50 and the rest) and only in the Biblioteca and the deck
+ * builder (sub_000D87D0 turns them into keys there; sub_0007C910 reads pad 1,
+ * not the player's). So the left stick is the d-pad everywhere else: one
+ * direction, the stronger axis, on past half way and off under a third (no
+ * flicker at the edge), switching on a diagonal only when the other axis is
+ * clearly ahead; the game's own key repeat does the rest. The stick's values
+ * stay as they are. The mouse never reaches the stick here (main.c: look
+ * NONE); the keyboard's I/J/K/L stick keys get the same. */
+static void stick_cruceta(XBOX_INPUT_STATE *n, ULONGLONG t)
+{
+    static WORD dir;
+    int x = n->Gamepad.sThumbLX, y = n->Gamepad.sThumbLY;
+    int ax = abs(x), ay = abs(y);
+    if (t - s_lib_at < 300u || t - s_deck_at < 300u) {
+        dir = 0;                        /* those screens read the stick themselves */
+        return;
+    }
+    if (dir) {
+        int h = dir == XBOX_GAMEPAD_DPAD_LEFT || dir == XBOX_GAMEPAD_DPAD_RIGHT;
+        int along = h ? (dir == XBOX_GAMEPAD_DPAD_RIGHT ? x : -x) : (dir == XBOX_GAMEPAD_DPAD_UP ? y : -y);
+        int other = h ? ay : ax;
+        if (along < 11000)
+            dir = 0;
+        else if (other > 16384 && other > along + 8000)
+            dir = 0;                    /* the other axis took over: picked below */
+    }
+    if (!dir && (ax > 16384 || ay > 16384))
+        dir = ax >= ay ? (x > 0 ? XBOX_GAMEPAD_DPAD_RIGHT : XBOX_GAMEPAD_DPAD_LEFT)
+                       : (y > 0 ? XBOX_GAMEPAD_DPAD_UP : XBOX_GAMEPAD_DPAD_DOWN);
+    n->Gamepad.wButtons |= dir;
+}
+
 void ygo_mouse_apply(XBOX_INPUT_STATE *n)
 {
     ULONGLONG t = GetTickCount64();
@@ -6133,6 +6168,7 @@ void ygo_mouse_apply(XBOX_INPUT_STATE *n)
         memset(&n->Gamepad, 0, sizeof n->Gamepad);
     if (t - s_name_at < 300u)           /* Enter finishes by itself there */
         n->Gamepad.wButtons &= (WORD)~XBOX_GAMEPAD_START;
+    stick_cruceta(n, t);
     /* The raw counts are taken in every mode, so none pile up for later. */
     xbox_InputMouseTakeLook(&dx, &dy);
     if (mode == MODE_STEPS)
