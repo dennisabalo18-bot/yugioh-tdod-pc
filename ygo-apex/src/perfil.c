@@ -2170,6 +2170,7 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
     vm.mem = CreateCompatibleDC(screen);
     vt.mem = CreateCompatibleDC(screen);         /* 2026-11-20: the tapete with its light, the deck shining (without a DC they drew nothing) */
     vk.mem = CreateCompatibleDC(screen);
+    vz.mem = CreateCompatibleDC(screen);         /* 2026-12-01: the deck grid's mark (it drew nothing without one) */
     leer_recurso("fondo.png", &s_fondo);
     flechas_afuera();
     sacar_triangulos();
