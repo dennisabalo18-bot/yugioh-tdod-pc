@@ -217,7 +217,12 @@ static void cambio(void) { InterlockedIncrement(&s_version); }
  * s_abierto stays set when the menu goes away with the panel open (it is
  * cleared on the way back, ygo_perfil_rueda), so it counts only while the
  * menu is up, as the panel's thread shows it (rueda) */
-int ygo_perfil_abierto(void) { return s_abierto && GetTickCount64() - s_rueda_at < 200u; }
+int ygo_perfil_abierto(void)
+{
+    /* another thread sets s_rueda_at: a time newer than the clock read is now */
+    ULONGLONG ahora = GetTickCount64(), at = s_rueda_at;
+    return s_abierto && (at >= ahora || ahora - at < 200u);
+}
 
 static void nombre_del_juego(wchar_t *w)
 {
@@ -2878,7 +2883,12 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
         }
         /* the deck grid's place (2026-12-01): drawn again only when it changes,
          * moved every pass (the window may move) */
-        if (base && t - s_mm_at < 120u) {
+        /* 2026-12-01 (the user: "no vi ningun cambio"): t is read at the
+         * loop's start and the game thread sets s_mm_at every frame, often
+         * after it: t - s_mm_at wrapped (unsigned) and the mark was hidden
+         * nearly always. The clock now, and a newer s_mm_at counts as now. */
+        ULONGLONG mm_ahora = GetTickCount64(), mm_at = s_mm_at;
+        if (base && mm_at && (mm_at >= mm_ahora || mm_ahora - mm_at < 120u)) {
             static LONG hecha_carta = -1, hecha_vacio = -1;
             static int hecha_w, hecha_h;
             float k = s_sy, m = 2.f + 1.6f * k + 2.2f * k * 0.5f + 6.f * k;
@@ -3379,7 +3389,7 @@ int ygo_perfil_boton_abrir(void)
     if (!s_ok)
         return 0;
     EnterCriticalSection(&s_cs);
-    if (!s_abierto && s_boton.p && GetTickCount64() - s_rueda_at < 200u) {
+    if (!s_abierto && s_boton.p && (s_rueda_at >= GetTickCount64() || GetTickCount64() - s_rueda_at < 200u)) {
         abrir();
         ok = 1;
     }
