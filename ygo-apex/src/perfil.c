@@ -2090,14 +2090,14 @@ void ygo_mazo_marca(float x, float y, uint32_t carta, int vacio)
 }
 
 /* L: the window, the card's box at (m, m) cw x ch; fant: the card to show in it */
-static void pintar_marca(lienzo *L, float m, float cw, float ch, float k, const img *fant)
+static void pintar_marca(lienzo *L, float m, float cw, float ch, float k, const img *fant, int fx, int fy, int fw, int fh)
 {
     float gap = 1.6f * k, grueso = 2.2f * k, brillo = 6.f * k, rad = 3.f * k;
     float x0 = m - gap, y0 = m - gap, x1 = m + cw + gap, y1 = m + ch + gap;
     int x, y;
     memset(L->p, 0, (size_t)L->w * L->h * 4u);
     if (fant && fant->p)
-        pegar(L, fant, 0, 0, fant->w, fant->h, m, m, cw, ch, 160);
+        pegar(L, fant, fx, fy, fw, fh, m, m, cw, ch, 160);
     for (y = 0; y < L->h; y++)
         for (x = 0; x < L->w; x++) {
             /* the distance to the frame's rounded box (outside +, inside -) */
@@ -2900,8 +2900,38 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
             if (lienzo_de(&vz, screen, w, h)) {
                 int nueva = carta != hecha_carta || vacio != hecha_vacio || w != hecha_w || h != hecha_h || !vz.shown;
                 if (nueva) {
-                    const img *fant = vacio && carta > 0 ? carta_img((uint32_t)carta) : NULL;
-                    pintar_marca(&vz.l, m, cw, ch, k, fant);
+                    /* 2026-12-01 (the user: "la carta transparente no se ve"; the log:
+                     * "card being placed 516"): the deck holds the card's number in
+                     * the game's tables (k, as the chest and the collection), the
+                     * picture is by its ID: T_IMAGEN[k], as the deck panel does;
+                     * no picture: the search's thumbnail, as there too */
+                    const img *fant = NULL;
+                    int fx = 0, fy = 0, fw = 0, fh = 0;
+                    if (vacio && carta > 0 && carta < 0x473) {
+                        uint32_t id = MEM16(T_IMAGEN + 2u * (uint32_t)carta);
+                        fant = carta_img(id);
+                        if (fant) {
+                            fw = fant->w;
+                            fh = fant->h;
+                        } else if (s_minis.p && id >= 4000u && (int)id - 4000 < (s_minis.w / 35) * (s_minis.h / 51)) {
+                            int ci = (int)id - 4000;
+                            fant = &s_minis;
+                            fx = (ci % 40) * 35;
+                            fy = (ci / 40) * 51;
+                            fw = 35;
+                            fh = 51;
+                        }
+                        {
+                            static LONG dicha = -1;
+                            if (dicha != carta) {
+                                dicha = carta;
+                                fprintf(stderr, "[MOUSE] deck grid: see-through card %ld (picture ID %u): %s\n", (long)carta, id,
+                                        fant == &s_minis ? "thumbnail" : fant ? "picture" : "none");
+                                fflush(stderr);
+                            }
+                        }
+                    }
+                    pintar_marca(&vz.l, m, cw, ch, k, fant, fx, fy, fw, fh);
                     hecha_carta = carta;
                     hecha_vacio = vacio;
                     hecha_w = w;

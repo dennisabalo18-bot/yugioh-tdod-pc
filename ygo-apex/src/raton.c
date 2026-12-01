@@ -4056,7 +4056,11 @@ static void deck_marca(void)
             fflush(stderr);
         }
     }
-    ygo_mazo_marca(72.5f + 40.03f * (float)col, 149.5f + 74.1f * (float)row, MEM16(0x0066DBAAu), card == 0u);
+    /* a card under the cursor stands 4 px higher (the user's captures, 1919 x
+     * 1079: its bottom at 717 against 726 for the others, 9 px = 4.0 frame px;
+     * same width and place across) */
+    ygo_mazo_marca(72.5f + 40.03f * (float)col, 149.5f + 74.1f * (float)row - (card ? 4.f : 0.f),
+                   MEM16(0x0066DBAAu), card == 0u);
 }
 
 static void deck_run(int side, void (*pad)(void))
