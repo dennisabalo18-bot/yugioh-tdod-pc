@@ -337,6 +337,21 @@ static void glove_cursor(int px)
         return;
     if (InterlockedExchange(&s_glove_redo, 0))
         have_px = -1;
+    /* 2026-12-01 (the user: "se sigue viendo la manito aunque no use el
+     * mouse, estatica"): px < 0 hides it while the pad drives (pad_manda):
+     * no glove in the frame, the Windows pointer blank over the window. The
+     * next call with a size (the mouse back, pointer_pos) draws it again. */
+    if (px < 0) {
+        if (have_px != -2) {
+            POINT p;
+            nv2a_d3d11_pointer_sprite(NULL, 0, 0, 0, 0);
+            SetClassLongPtrA(s_wnd, GCLP_HCURSOR, (LONG_PTR)blank_cursor());
+            if (GetCursorPos(&p))
+                SetCursorPos(p.x, p.y);         /* the class cursor shows at once */
+            have_px = -2;
+        }
+        return;
+    }
     if (px > 0)
         pr = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0
              || GetTickCount64() - s_lpress_at < GLOVE_PRESS_MS;
@@ -6083,10 +6098,11 @@ static void pedidos_soltar(void)
 
 /* 2026-11-30 (the user with a PS5 pad: "no podes elegir perfil"; chosen: the
  * Perfil is one more place of the wheel). With the pad driving: on the
- * wheel's last icon (the rightmost, Salir a Windows; the game's "next",
- * sub_0010D460, does nothing past it) right puts the pad on the Perfil
- * button (perfil.c: the pointer's glow and the "Perfil" sign), A opens the
- * panel, left / up / down / B go back to the icon. In the panel perfil.c
+ * wheel's last icon (the rightmost, Salir a Windows) left or down put the pad
+ * on the Perfil button in the middle (perfil.c: the pointer's glow and the
+ * "Perfil" sign; 2026-12-01, the user: right was not where it is), A opens
+ * the panel, right / up / B go back to the icon; up on the icon is still the
+ * game's (the icon before). In the panel perfil.c
  * takes the pad (ygo_perfil_mando). A press that opened or closed something
  * reaches the game only once all is let go (the B that closed the panel is
  * not the wheel's B). */
@@ -6128,7 +6144,10 @@ static void pad_perfil(XBOX_INPUT_STATE *n, ULONGLONG t)
     quieta = w && s_wh_n >= 2 && t - s_wh_at < 150u && MEM32(w + 0x6C) == 0 && MEM32(w + 0x9C) == 0;
     sel = quieta ? (int)MEM32(w + 0xA0) : -1;
     if (!s_pf_foco) {
-        if ((ed & 8u) && quieta && sel == s_wh_n - 1) {
+        /* 2026-12-01 (the user's capture: the Perfil button is in the middle,
+         * down and to the left of Salir a Windows): left or down there go to
+         * it; up still goes to the icon before (the game's own up) */
+        if ((ed & (4u | 2u)) && quieta && sel == s_wh_n - 1) {
             s_pf_foco = 1;
             ygo_perfil_boton_foco(1);
             memset(&n->Gamepad, 0, sizeof n->Gamepad);
@@ -6150,7 +6169,7 @@ static void pad_perfil(XBOX_INPUT_STATE *n, ULONGLONG t)
             fflush(stderr);
         }
         esperar = 1;
-    } else if (ed & (0x20u | 1u | 2u | 4u)) {
+    } else if (ed & (0x20u | 1u | 8u)) {          /* B, up, right: back on Salir a Windows */
         s_pf_foco = 0;
         ygo_perfil_boton_foco(0);
         esperar = 1;                    /* back on the icon, the press not the game's */
@@ -6190,6 +6209,7 @@ static int pad_manda(const XBOX_INPUT_STATE *n)
                 && !ygo_buscador_abierto()) {
             manda = 1;
             pedidos_soltar();
+            glove_cursor(-1);           /* the glove off until the mouse is back */
             fprintf(stderr, "[MOUSE] the controller drives: pointer mode off\n");
             fflush(stderr);
         }
