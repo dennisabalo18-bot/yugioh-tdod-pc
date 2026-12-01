@@ -560,7 +560,7 @@ index eb085ce..ca94969 100644
  
  #endif
 diff --git a/src/d3d/nv2a_pb_d3d11.c b/src/d3d/nv2a_pb_d3d11.c
-index 559498f..8bca1e2 100644
+index 559498f..985982b 100644
 --- a/src/d3d/nv2a_pb_d3d11.c
 +++ b/src/d3d/nv2a_pb_d3d11.c
 @@ -41,6 +41,7 @@
@@ -3632,7 +3632,7 @@ index 559498f..8bca1e2 100644
      if (!checked) {
          checked = 1;
          prefix = recomp_env(RENV_D3D11_DUMP);
-@@ -5167,27 +7536,1375 @@ static void menu_present(void)
+@@ -5167,52 +7536,1458 @@ static void menu_present(void)
      s_sc_init = 0;
  }
  
@@ -3683,7 +3683,13 @@ index 559498f..8bca1e2 100644
 +    ReleaseSRWLockExclusive(&s_ptr_lock);
 +}
 +
-+static int ptr_init(void)
++/* ygo-port 2026-12-01 (the user with a pad: "te perdes en el duelo"; the
++ * game's own glove is hidden in pointer mode, mods_puntero): the same picture
++ * drawn at a place of the game's frame (guest px of the hot spot) instead of
++ * the Windows pointer's, while on; the title moves it with the game's glove. */
++static volatile LONG s_ptr_at_on;
++static volatile float s_ptr_at_gx, s_ptr_at_gy;
++void nv2a_d3d11_pointer_at(int on, float gx, float gy)
  {
 -    static const float black[4] = {0, 0, 0, 1};
 -    ID3D11ShaderResourceView *none = NULL;
@@ -3692,6 +3698,47 @@ index 559498f..8bca1e2 100644
 -    UINT cw, ch, hcw, hch;
 -    struct nv2a_crop c;
 -    int whole;
++    s_ptr_at_gx = gx;
++    s_ptr_at_gy = gy;
++    InterlockedExchange(&s_ptr_at_on, on ? 1 : 0);
++}
++int nv2a_d3d11_guest_to_window(float gx, float gy, int cw, int ch, int *px, int *py);
+ 
+-    if (!s_back || !blit_init())
+-        return;
+-    if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
+-                s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
+-        return;
+-    if (!rt->srv && FAILED(ID3D11Device_CreateShaderResourceView(
+-                s_dev, (ID3D11Resource *)rt->tex, NULL, &rt->srv)))
+-        return;
+-    present_extent(rt, &cw, &ch);
+-    /* hor+: the pads go to the screen with the frame (Metal's present) */
+-    hcw = (cw + 2u * rt->pad) * rt->n;
+-    hch = ch * rt->n;
+-    nv2a_present_crop(hcw, hch, rt->hw, rt->hh, rt->n, rt->pad, overscan, filter, &c);
+-    if (wide_frame(rt)) {
+-        /* anamorphic: shown 16:9 (or 43:18), scaled smoothly */
+-        c.fit_w = (c.fit_h * wide_aw() + wide_ah() / 2u) / wide_ah();
+-        if (filter == NV2A_PRESENT_INTEGER)
+-            filter = NV2A_PRESENT_LINEAR;
+-    }
+-    whole = nv2a_present_rect(c.fit_w, c.fit_h, s_back_w, s_back_h, filter, &r);
+-    if (overscan && internal) {
+-        r.x = r.y = 0;
+-        r.w = (int32_t)s_back_w;
+-        r.h = (int32_t)s_back_h;
+-        whole = 1;
+-    }
+-    {
+-        D3D11_MAPPED_SUBRESOURCE m;
+-        float uv[4] = {c.u_scale, c.v_scale, c.u_off, c.v_off};
+-        if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)s_blit_cb, 0,
+-                                           D3D11_MAP_WRITE_DISCARD, 0, &m)))
+-            return;
+-        memcpy(m.pData, uv, sizeof uv);
++static int ptr_init(void)
++{
 +    if (s_ptr_failed || !blit_init())
 +        return 0;
 +    if (!s_ptr_ps) {
@@ -3718,8 +3765,7 @@ index 559498f..8bca1e2 100644
 +    }
 +    return s_ptr_ps && s_ptr_bs;
 +}
- 
--    if (!s_back || !blit_init())
++
 +/* ygo-port 2026-11-23 (the user: "quiero que todo salga en obs", for
 + * YouTube): the title's panels are layered windows over the game window
 + * (UpdateLayeredWindow). In the recording mode the title hands their
@@ -3799,9 +3845,7 @@ index 559498f..8bca1e2 100644
 +        for (i = 0; i < LAYER_MAX; i++)
 +            layer_free(&s_lay[i]);
 +        ReleaseSRWLockExclusive(&s_lay_lock);
-         return;
--    if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
--                s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
++        return;
 +    }
 +    if (!s_back || !s_hwnd)
 +        return;
@@ -3931,12 +3975,23 @@ index 559498f..8bca1e2 100644
 +    int hx, hy;
 +    unsigned w, h;
 +
-+    if (!s_back || !s_ptr_w || s_ptr_failed || !s_hwnd || !GetCursorPos(&pt))
++    if (!s_back || !s_ptr_w || s_ptr_failed || !s_hwnd)
 +        return;
-+    if (WindowFromPoint(pt) != s_hwnd && GetForegroundWindow() != s_hwnd)
-+        return;
-+    ScreenToClient(s_hwnd, &pt);
-+    GetClientRect(s_hwnd, &rc);
++    if (s_ptr_at_on) {                  /* a place of the frame (nv2a_d3d11_pointer_at) */
++        int x, y;
++        if (GetForegroundWindow() != s_hwnd || !GetClientRect(s_hwnd, &rc)
++                || !nv2a_d3d11_guest_to_window(s_ptr_at_gx, s_ptr_at_gy, rc.right, rc.bottom, &x, &y))
++            return;
++        pt.x = x;
++        pt.y = y;
++    } else {
++        if (!GetCursorPos(&pt))
++            return;
++        if (WindowFromPoint(pt) != s_hwnd && GetForegroundWindow() != s_hwnd)
++            return;
++        ScreenToClient(s_hwnd, &pt);
++        GetClientRect(s_hwnd, &rc);
++    }
 +    if (rc.right < 1 || rc.bottom < 1 || pt.x < 0 || pt.y < 0 || pt.x >= rc.right || pt.y >= rc.bottom)
 +        return;
 +    if (!ptr_init())
@@ -4083,6 +4138,27 @@ index 559498f..8bca1e2 100644
 +    if (dev)
 +        *dev = (float)p->r.h * (float)p->n / p->h * (float)ch / (float)p->bh;
 +    return *gx >= 0.f && *gy >= 0.f && *gx < (float)p->gw && *gy < (float)p->gh;
++}
++
++/* ygo-port 2026-12-01: the other way, a guest pixel of the presented frame to
++ * the window's client area (cw x ch); 0 with nothing presented yet. */
++int nv2a_d3d11_guest_to_window(float gx, float gy, int cw, int ch, int *px, int *py)
++{
++    LONG k = s_pick_at;
++    const PickPlace *p;
++    float fx, fy, bx, by;
++    if (k < 0 || cw <= 0 || ch <= 0)
++        return 0;
++    p = &s_pick[k];
++    if (p->w <= 0.f || p->h <= 0.f || p->bw <= 0 || p->bh <= 0)
++        return 0;
++    fx = (gx + (float)p->pad) * (float)p->n;
++    fy = gy * (float)p->n;
++    bx = (float)p->r.x + (fx - p->x) * (float)p->r.w / p->w;
++    by = (float)p->r.y + (fy - p->y) * (float)p->r.h / p->h;
++    *px = (int)floorf(bx * (float)cw / (float)p->bw + 0.5f);
++    *py = (int)floorf(by * (float)ch / (float)p->bh + 0.5f);
++    return 1;
 +}
 +
 +/* ygo-port 2026-11-15: the whole picture enlarged about its centre (1 =
@@ -5014,22 +5090,33 @@ index 559498f..8bca1e2 100644
 +        return;
 +    if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
 +                s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
-         return;
-     if (!rt->srv && FAILED(ID3D11Device_CreateShaderResourceView(
-                 s_dev, (ID3D11Resource *)rt->tex, NULL, &rt->srv)))
-         return;
++        return;
++    if (!rt->srv && FAILED(ID3D11Device_CreateShaderResourceView(
++                s_dev, (ID3D11Resource *)rt->tex, NULL, &rt->srv)))
++        return;
 +    muestra_luz(rt);                    /* ygo-port: a box's brightness (auto.c) */
-     present_extent(rt, &cw, &ch);
-     /* hor+: the pads go to the screen with the frame (Metal's present) */
-     hcw = (cw + 2u * rt->pad) * rt->n;
-@@ -5206,9 +8923,21 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
-         r.h = (int32_t)s_back_h;
-         whole = 1;
-     }
++    present_extent(rt, &cw, &ch);
++    /* hor+: the pads go to the screen with the frame (Metal's present) */
++    hcw = (cw + 2u * rt->pad) * rt->n;
++    hch = ch * rt->n;
++    nv2a_present_crop(hcw, hch, rt->hw, rt->hh, rt->n, rt->pad, overscan, filter, &c);
++    if (wide_frame(rt)) {
++        /* anamorphic: shown 16:9 (or 43:18), scaled smoothly */
++        c.fit_w = (c.fit_h * wide_aw() + wide_ah() / 2u) / wide_ah();
++        if (filter == NV2A_PRESENT_INTEGER)
++            filter = NV2A_PRESENT_LINEAR;
++    }
++    whole = nv2a_present_rect(c.fit_w, c.fit_h, s_back_w, s_back_h, filter, &r);
++    if (overscan && internal) {
++        r.x = r.y = 0;
++        r.w = (int32_t)s_back_w;
++        r.h = (int32_t)s_back_h;
++        whole = 1;
++    }
 +    pick_set(&r, c.x, c.y, c.w, c.h, rt, cw, ch);
-     {
-         D3D11_MAPPED_SUBRESOURCE m;
-         float uv[4] = {c.u_scale, c.v_scale, c.u_off, c.v_off};
++    {
++        D3D11_MAPPED_SUBRESOURCE m;
++        float uv[4] = {c.u_scale, c.v_scale, c.u_off, c.v_off};
 +        float z = g_nv2a_zoom;
 +        /* ygo-port: the ace card's shake (carta_as.c) */
 +        uv[2] -= uv[0] * g_nv2a_as_mueve[0];
@@ -5041,10 +5128,14 @@ index 559498f..8bca1e2 100644
 +            uv[0] /= z;
 +            uv[1] /= z;
 +        }
-         if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)s_blit_cb, 0,
-                                            D3D11_MAP_WRITE_DISCARD, 0, &m)))
-             return;
-@@ -5240,6 +8969,13 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
++        if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)s_blit_cb, 0,
++                                           D3D11_MAP_WRITE_DISCARD, 0, &m)))
++            return;
++        memcpy(m.pData, uv, sizeof uv);
+         ID3D11DeviceContext_Unmap(s_ctx, (ID3D11Resource *)s_blit_cb, 0);
+     }
+     ID3D11DeviceContext_OMSetRenderTargets(s_ctx, 1, &s_back_rtv, NULL);
+@@ -5240,6 +9015,13 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
                      || (filter == NV2A_PRESENT_INTEGER && !whole)]);
      ID3D11DeviceContext_Draw(s_ctx, 3, 0);
      ID3D11DeviceContext_PSSetShaderResources(s_ctx, 0, 1, &none);
@@ -5058,7 +5149,7 @@ index 559498f..8bca1e2 100644
      /* Every binding above went behind the draw path's state shadow. */
      s_sc_init = 0;
  #ifdef XBOXRECOMP_ENHANCE
-@@ -5432,6 +9168,7 @@ static int present_chain(RenderTarget *rt, int filter, int internal)
+@@ -5432,6 +9214,7 @@ static int present_chain(RenderTarget *rt, int filter, int internal)
      }
      if (r.w <= 0 || r.h <= 0)
          return 0;
@@ -5066,7 +5157,7 @@ index 559498f..8bca1e2 100644
      ID3D11DeviceContext_ClearRenderTargetView(s_ctx, s_back_rtv, black);
      lv.x = (float)r.x;
      lv.y = (float)r.y;
-@@ -5743,6 +9480,40 @@ static void gpu_mem_note(void)
+@@ -5743,6 +9526,40 @@ static void gpu_mem_note(void)
      mem_stats_gpu_note("d3d11", loc.CurrentUsage, nl.CurrentUsage);
  }
  
@@ -5107,7 +5198,7 @@ index 559498f..8bca1e2 100644
  static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
  {
      HRESULT hr;
-@@ -5840,6 +9611,13 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5840,6 +9657,13 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
          } else if (same) {
              ID3D11DeviceContext_CopyResource(s_ctx, (ID3D11Resource *)s_back,
                                               (ID3D11Resource *)s_drawn->tex);
@@ -5121,7 +5212,7 @@ index 559498f..8bca1e2 100644
  #ifdef XBOXRECOMP_ENHANCE
              s_ovl_place.x = s_ovl_place.y = 0;
              s_ovl_place.w = (int32_t)s_back_w;
-@@ -5885,7 +9663,69 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5885,7 +9709,69 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
          s_probe_px = (UINT)s_probe_x < s_back_w && (UINT)s_probe_y < s_back_h
                     ? read_tex_pixel(s_back, (UINT)s_probe_x, (UINT)s_probe_y)
                     : 0xDEADBEEFu;
@@ -5191,7 +5282,7 @@ index 559498f..8bca1e2 100644
      /* rdr-port: a frame over 150 ms since the last one goes to the log with
       * the shaders compiled in it, to tell those stalls from others (a load,
       * the disk, the PC); at most 300 lines a run. */
-@@ -5897,32 +9737,62 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5897,32 +9783,62 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
          uint64_t r, b, u;
          double now = sh_now_ms();
          xbox_FileReadStats(&r, &b, &u);
@@ -5259,7 +5350,7 @@ index 559498f..8bca1e2 100644
      if (FAILED(hr) && s_presents < 4)
          fprintf(stderr, LOGP "Present hr=0x%08lX\n", (unsigned long)hr);
      /* FLIP_DISCARD unbinds the back buffer; the next frame rebinds its own
-@@ -5965,6 +9835,7 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5965,6 +9881,7 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
                  (unsigned long long)s_draws_bconst,
                  nv2a_pb_gpu_state()->blend_color_writes,
                  nv2a_pb_gpu_state()->blend_color);
@@ -5267,7 +5358,7 @@ index 559498f..8bca1e2 100644
  }
  
  /* render.scale changed at this flip: every target and depth buffer was made
-@@ -6425,7 +10296,9 @@ static void movie_show(ID3D11ShaderResourceView *srv, UINT w, UINT h)
+@@ -6425,7 +10342,9 @@ static void movie_show(ID3D11ShaderResourceView *srv, UINT w, UINT h)
      ovl_present();
      nv2a_stats_add(NV2A_STAT_PRESENTS, 1);
  #endif

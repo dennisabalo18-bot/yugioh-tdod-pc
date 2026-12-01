@@ -6284,8 +6284,8 @@ static void stick_cruceta(XBOX_INPUT_STATE *n, ULONGLONG t)
     static WORD dir;
     int x = n->Gamepad.sThumbLX, y = n->Gamepad.sThumbLY;
     int ax = abs(x), ay = abs(y);
-    if (t - s_lib_at < 300u || t - s_deck_at < 300u) {
-        dir = 0;                        /* those screens read the stick themselves */
+    if (t - s_deck_at < 300u) {
+        dir = 0;                        /* the deck builder reads the stick itself */
         return;
     }
     if (dir) {
@@ -6301,6 +6301,75 @@ static void stick_cruceta(XBOX_INPUT_STATE *n, ULONGLONG t)
         dir = ax >= ay ? (x > 0 ? XBOX_GAMEPAD_DPAD_RIGHT : XBOX_GAMEPAD_DPAD_LEFT)
                        : (y > 0 ? XBOX_GAMEPAD_DPAD_UP : XBOX_GAMEPAD_DPAD_DOWN);
     n->Gamepad.wButtons |= dir;
+    /* 2026-12-01 (the user: "en la biblioteca solo te moves entre cartas con
+     * las flechas"): the Biblioteca's handler takes a stick past 0.3 as its
+     * own scroll (0x10F7AE: [0x66E694] = 9) and never moves the cursor with
+     * it; there the stick is the d-pad and its values go, so it does not
+     * scroll as well */
+    if (t - s_lib_at < 300u) {
+        n->Gamepad.sThumbLX = n->Gamepad.sThumbLY = 0;
+        n->Gamepad.sThumbRX = n->Gamepad.sThumbRY = 0;
+    }
+}
+
+/* 2026-12-01 (the user with a pad in a duel: "te perdes en el duelo ya que
+ * pasas por los espacios vacios tuyos y del rival, como hacia el juego
+ * original para marcar estos?"): the original marks the field's square with
+ * its glove, and pointer mode hides that glove for good (mods_puntero, the
+ * atlas without it, main.c). With the pad driving, while the field cursor or
+ * the target cursor waits for keys (sub_00092FA0 / sub_00092E20), the same
+ * glove picture is drawn into the frame where the game's glove is (its
+ * sprite, glove_poll: the fingertip at the game's own place and wobble), at
+ * the game's size: the kit's in-frame pointer (nv2a_d3d11_pointer_at). Off
+ * elsewhere, and when the mouse is back (glove_cursor takes the picture). */
+void nv2a_d3d11_pointer_at(int on, float gx, float gy);
+
+static void guante_mando(ULONGLONG t, int manda)
+{
+    static int puesto, hecho_px;
+    static uint32_t *pix;
+    int ver = manda && s_gx >= 0.f && s_wnd
+              && (t - s_field_at < 150u || t - s_pick_at < 150u);
+    if (ver) {
+        RECT rc;
+        float a, b, dev = 0.f;
+        int px;
+        if (!GetClientRect(s_wnd, &rc) || nv2a_d3d11_window_to_guest(0, 0, rc.right, rc.bottom, &a, &b, &dev) < 0
+                || dev <= 0.f) {
+            ver = 0;
+        } else {
+            px = ((int)(64.f * dev + 2.f) / 4) * 4;     /* the game's size, as pointer_pos */
+            if (px < 24) px = 24;
+            if (px > 256) px = 256;
+            if (px != hecho_px) {
+                uint32_t *q = (uint32_t *)realloc(pix, (size_t)px * px * 4u);
+                HCURSOR hc;
+                if (q && (hc = glove_make(px, 0, q)) != NULL) {
+                    DestroyCursor(hc);  /* only the picture is wanted */
+                    pix = q;
+                    nv2a_d3d11_pointer_sprite(pix, (unsigned)px, (unsigned)px,
+                                              GUANTE_TIP_X * px / GUANTE_SIZE, GUANTE_TIP_Y * px / GUANTE_SIZE);
+                    hecho_px = px;
+                } else {
+                    if (q)
+                        pix = q;
+                    ver = 0;
+                }
+            }
+            if (ver)
+                nv2a_d3d11_pointer_at(1, s_gx, s_gy);
+        }
+    }
+    if (ver != puesto) {
+        if (!ver) {
+            nv2a_d3d11_pointer_at(0, 0.f, 0.f);
+            nv2a_d3d11_pointer_sprite(NULL, 0, 0, 0, 0);        /* the mouse's glove comes back by glove_cursor */
+            hecho_px = 0;               /* the picture is handed again next time */
+        }
+        fprintf(stderr, "[MOUSE] pad: the game's glove %s\n", ver ? "shown (field)" : "hidden");
+        fflush(stderr);
+        puesto = ver;
+    }
 }
 
 void ygo_mouse_apply(XBOX_INPUT_STATE *n)
@@ -6334,10 +6403,14 @@ void ygo_mouse_apply(XBOX_INPUT_STATE *n)
             n->Gamepad.wButtons &= (WORD)~XBOX_GAMEPAD_DPAD_UP;
         if (xbox_InputMouseHeld(XBOX_MOUSE_WHEEL_DOWN))
             n->Gamepad.wButtons &= (WORD)~XBOX_GAMEPAD_DPAD_DOWN;
-        if (!pad_manda(n))
+        int manda = pad_manda(n);
+        if (!manda)
             pointer_mode(n, t);
-        else
+        else {
             pad_perfil(n, t);
+            glove_poll();               /* the game's glove, as pointer mode reads it */
+        }
+        guante_mando(t, manda);
         /* a click on a voice line's balloon: A, after every screen's own */
         if (t < s_voz_until)
             n->Gamepad.bAnalogButtons[XBOX_BUTTON_A] = 255;
