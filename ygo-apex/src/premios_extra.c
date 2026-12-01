@@ -332,8 +332,16 @@ static void marca_premio(int k, int vaciar);
  * Tomato). A new reward screen starts when the slot goes back down or after
  * 15 s: a tournament draws slot 0 five times, then 1, then 2 (registro
  * 2026-11-14); before, every slot 0 cleared this and a tournament could give
- * the same card twice. */
+ * the same card twice.
+ * 2026-12-01 (the user: "le gane un duelo a yugi y me dio al sangano
+ * limitado a 1"; 00:54 log: slot 2 kept Sangan, "no other left"): each slot
+ * is one of the three god cards' groups (sub_00025BC0: ebx 0..2, [edi+0x3C]
+ * cards each) and you keep ONE group ("[CHEST] god chosen: group 2"). The
+ * drawn cards were counted across all three groups, so Yugi's few cards
+ * still below the limit (4728, 4744, 4792) were "already drawn" in groups 0
+ * and 1 and group 2 had nothing left. Only the same group counts now. */
 #define NSORTEO 32
+static uint32_t s_sorteo_ranura[NSORTEO];   /* the group each was drawn for */
 static int s_sorteo[NSORTEO], s_nsorteo;
 static ULONGLONG s_sorteo_at;
 static uint32_t s_ult_ranura;
@@ -367,7 +375,7 @@ static unsigned copias_premio(int k)
     unsigned c = copias_k(k);
     int i;
     for (i = 0; i < s_nsorteo; ++i)
-        if (s_sorteo[i] == k)
+        if (s_sorteo[i] == k && s_sorteo_ranura[i] == s_ult_ranura)
             ++c;
     return c;
 }
@@ -516,8 +524,10 @@ void sub_0008CBB0(void)
         snprintf(line, sizeof line, "[REWARDS] slot %u (opponent %u, mode %u, filter %s): card %u (k %d), you already had %u "
                  "(limit %u)\n", slot, d, flag, s_sin4 ? "yes" : "no", id, k, cop, tope_k(k));
     premio_log(line);
-    if (k > 0 && s_nsorteo < NSORTEO)
+    if (k > 0 && s_nsorteo < NSORTEO) {
+        s_sorteo_ranura[s_nsorteo] = slot;
         s_sorteo[s_nsorteo++] = k;
+    }
     if (nueva) {
         int j;
         for (j = 0; j < NNUEVAS; ++j)
