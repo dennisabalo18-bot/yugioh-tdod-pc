@@ -4018,6 +4018,47 @@ static void deck_keys(int side)
 
 /* Every key the handler gets and the part it leaves the cursor in (the
  * pad's and ours), for the next video. */
+/* 2026-12-01 (the user's capture of the deck grid: on an empty place nothing
+ * shows where the card goes, with the mouse or the pad; mock-up C chosen, and
+ * the gold frame on the cards too): the grid's cursor, read as the game reads
+ * it, handed to perfil.c (ygo_mazo_marca), which draws a gold frame there and,
+ * on an empty place with a card being placed, that card see-through. Read in
+ * the code: sub_000D91E0 is the cursor's place, i = [0x66DB7A + 2 d] + 2 d (d
+ * the deck [0x66D1F0], [0x66DB7A + 2 d] its tab, 0 main 1 side): column
+ * [0x66DB80 + 2 i], shown row [0x66DB8C + 2 i], first row shown [0x66DB98 +
+ * 2 i], place = column + 10 (row + first); sub_000D9240 its card: u16 at the
+ * save 0x651E70 + 2 (0xA2 d + place) + 0x10 (main, place < 120) or + 0x100
+ * (side, < 40), 0 = empty. A on the grid (0xDB2BB) does nothing on an empty
+ * place unless [0x66DBAA], the card being placed, is set. The places, measured
+ * on the user's capture (1919 x 1079 of the stretched 640 x 480 frame): cards
+ * 35 x 50.7, middles x 72.5 + 40.03 c, y 149.5 + 74.1 r. */
+void ygo_mazo_marca(float x, float y, uint32_t carta, int vacio);
+
+static void deck_marca(void)
+{
+    uint32_t d = MEM8(0x0066D1F0u) % 3u, tab = MEM16(0x0066DB7Au + 2u * d), i, col, row, first, place, card = 0;
+    if (MEM16(0x0066D1ECu) != 1u || tab > 1u)
+        return;                         /* only the grid itself (part 1) */
+    i = tab + 2u * d;
+    col = MEM16(0x0066DB80u + 2u * i);
+    row = MEM16(0x0066DB8Cu + 2u * i);
+    first = MEM16(0x0066DB98u + 2u * i);
+    if (col >= 10u || row >= 4u)
+        return;
+    place = col + 10u * (row + first);
+    if (place < (tab ? 40u : 120u))
+        card = MEM16(0x00651E70u + 2u * (0xA2u * d + place) + (tab ? 0x100u : 0x10u));
+    {
+        static uint32_t dicha = 0xFFFFFFFFu;
+        if (MEM16(0x0066DBAAu) != dicha) {
+            dicha = MEM16(0x0066DBAAu);
+            fprintf(stderr, "[MOUSE] deck grid: card being placed %u (place %u: card %u)\n", dicha, place, card);
+            fflush(stderr);
+        }
+    }
+    ygo_mazo_marca(72.5f + 40.03f * (float)col, 149.5f + 74.1f * (float)row, MEM16(0x0066DBAAu), card == 0u);
+}
+
 static void deck_run(int side, void (*pad)(void))
 {
     static int part_was = -1;
@@ -4028,6 +4069,8 @@ static void deck_run(int side, void (*pad)(void))
         deck_keys(side);
     key = MEM32(0x0066DBB0u);
     pad();
+    if (side)
+        deck_marca();
     /* a tab click went through the tab row (part 0): the cursor goes back
      * to the list, where it was */
     if (key == 14u && !side && MEM16(0x0066D1ECu) == 0u && s_deck_tab_back) {

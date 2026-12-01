@@ -2064,6 +2064,63 @@ static void pintar_mascota(lienzo *L, int f)
     }
 }
 
+/* ---- the deck builder's grid: where the card goes (2026-12-01; raton.c
+ * deck_marca hands the place, mock-up C): a gold frame with its glow around
+ * the grid's cursor, and on an empty place the card being placed, see-through
+ * (alpha 160 of 255, as the mock-up). A layered window over the game, as the
+ * panel's, so the recording mode puts it in the picture too (capas.h). ---- */
+#define MM_W 35.f                       /* a card, game px */
+#define MM_H 50.7f
+static volatile ULONGLONG s_mm_at;
+static volatile float s_mm_x, s_mm_y;   /* the place's middle, game px */
+static volatile LONG s_mm_carta, s_mm_vacio;
+
+void ygo_mazo_marca(float x, float y, uint32_t carta, int vacio)
+{
+    s_mm_x = x;
+    s_mm_y = y;
+    s_mm_carta = (LONG)carta;
+    s_mm_vacio = vacio != 0;
+    s_mm_at = GetTickCount64();
+}
+
+/* L: the window, the card's box at (m, m) cw x ch; fant: the card to show in it */
+static void pintar_marca(lienzo *L, float m, float cw, float ch, float k, const img *fant)
+{
+    float gap = 1.6f * k, grueso = 2.2f * k, brillo = 6.f * k, rad = 3.f * k;
+    float x0 = m - gap, y0 = m - gap, x1 = m + cw + gap, y1 = m + ch + gap;
+    int x, y;
+    memset(L->p, 0, (size_t)L->w * L->h * 4u);
+    if (fant && fant->p)
+        pegar(L, fant, 0, 0, fant->w, fant->h, m, m, cw, ch, 160);
+    for (y = 0; y < L->h; y++)
+        for (x = 0; x < L->w; x++) {
+            /* the distance to the frame's rounded box (outside +, inside -) */
+            float px = (float)x + 0.5f, py = (float)y + 0.5f;
+            float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f;
+            float qx = fabsf(px - cx) - ((x1 - x0) * 0.5f - rad), qy = fabsf(py - cy) - ((y1 - y0) * 0.5f - rad);
+            float ox = qx > 0.f ? qx : 0.f, oy = qy > 0.f ? qy : 0.f;
+            float dist = sqrtf(ox * ox + oy * oy) + (qx > qy ? (qx < 0.f ? qx : 0.f) : (qy < 0.f ? qy : 0.f)) - rad;
+            float a;
+            unsigned ai;
+            if (fabsf(dist) <= grueso * 0.5f)
+                a = 255.f;
+            else if (fabsf(dist) <= grueso * 0.5f + 1.f)          /* the edge, smooth */
+                a = 255.f * (grueso * 0.5f + 1.f - fabsf(dist));
+            else
+                a = 0.f;
+            if (dist > grueso * 0.5f && dist < grueso * 0.5f + brillo) {
+                float f = 1.f - (dist - grueso * 0.5f) / brillo, g = 140.f * f * f;
+                if (g > a)
+                    a = g;
+            }
+            if (a < 1.f)
+                continue;
+            ai = (unsigned)(a + 0.5f);
+            sobre(L->p + 4 * ((size_t)y * L->w + x), 60u * ai / 255u, 210u * ai / 255u, 255u * ai / 255u, ai);
+        }
+}
+
 /* ---- the thread ----------------------------------------------------------- */
 static DWORD WINAPI perfil_thread(LPVOID unused)
 {
@@ -2073,6 +2130,7 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
     static ventana vc;                  /* the banner saying Perfil (2026-11-20) */
     static ventana vu;                  /* the chosen icon unlit, meanwhile */
     static ventana vb, vp, vm, vd, vf[2], vfd[6], vt, vk;   /* vt: the tapete with its light; vk: the deck shining */
+    static ventana vz;                  /* 2026-12-01: the deck grid's place (ygo_mazo_marca) */
     static unsigned char *tfx_base, *tfx_out;
     static int tfx_de = -1, tfx_w, tfx_h;
     static ULONGLONG tfx_at;             /* the tapete's light last painted */
@@ -2818,8 +2876,34 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
                 s_tira_de = -1;
             }
         }
+        /* the deck grid's place (2026-12-01): drawn again only when it changes,
+         * moved every pass (the window may move) */
+        if (base && t - s_mm_at < 120u) {
+            static LONG hecha_carta = -1, hecha_vacio = -1;
+            static int hecha_w, hecha_h;
+            float k = s_sy, m = 2.f + 1.6f * k + 2.2f * k * 0.5f + 6.f * k;
+            float cw = MM_W * s_sx, ch = MM_H * s_sy;
+            int w = (int)(cw + 2.f * m + 0.5f), h = (int)(ch + 2.f * m + 0.5f);
+            LONG carta = s_mm_carta, vacio = s_mm_vacio;
+            POINT pos;
+            if (lienzo_de(&vz, screen, w, h)) {
+                int nueva = carta != hecha_carta || vacio != hecha_vacio || w != hecha_w || h != hecha_h || !vz.shown;
+                if (nueva) {
+                    const img *fant = vacio && carta > 0 ? carta_img((uint32_t)carta) : NULL;
+                    pintar_marca(&vz.l, m, cw, ch, k, fant);
+                    hecha_carta = carta;
+                    hecha_vacio = vacio;
+                    hecha_w = w;
+                    hecha_h = h;
+                }
+                pos.x = tl.x + (int)((s_mm_x - MM_W * 0.5f - s_ax) * s_sx - m + 0.5f);
+                pos.y = tl.y + (int)((s_mm_y - MM_H * 0.5f - s_ay) * s_sy - m + 0.5f);
+                mostrar(&vz, screen, wc.lpszClassName, pos, nueva, 255);
+            }
+        } else
+            ocultar(&vz);
         ygo_estadisticas_revisar();     /* the game saved: the pending duels go in */
-        Sleep(vd.shown || vp.shown ? 4 : (vb.shown ? (boton_alfa < 255 || sobre_boton ? 8 : 25) : 50));
+        Sleep(vd.shown || vp.shown ? 4 : vz.shown ? 8 : (vb.shown ? (boton_alfa < 255 || sobre_boton ? 8 : 25) : 50));
     }
 }
 
