@@ -204,6 +204,7 @@ static unsigned char *s_base;           /* the tapete read (straight BGRA), ours
 static int s_bw, s_bh, s_base_ver, s_base_hecha = -1;
 static fx_mascaras s_m;
 static unsigned char *s_cuadro[2];
+static int s_cw, s_ch;                 /* their size */
 static volatile LONG s_hilo;
 
 static int en_duelo(void)
@@ -223,9 +224,16 @@ static DWORD WINAPI fx_hilo(LPVOID unused)
         if (s_base && s_base_hecha != s_base_ver) {        /* a new tapete: its masks */
             mascaras_soltar(&s_m);
             mascaras_hacer(&s_m, s_base, s_bw, s_bh);
-            free(s_cuadro[0]); free(s_cuadro[1]);
-            s_cuadro[0] = (unsigned char *)malloc((size_t)s_bw * s_bh * 4);
-            s_cuadro[1] = (unsigned char *)malloc((size_t)s_bw * s_bh * 4);
+            /* 2026-11-30: the two frames are made again only for another size
+             * (every tapete is 2048 x 512): the kit may still point at the
+             * last one handed over (nv2a_tapete_cuadro), and a freed one was
+             * read by the next draw */
+            if (!s_cuadro[0] || !s_cuadro[1] || s_cw != s_bw || s_ch != s_bh) {
+                free(s_cuadro[0]); free(s_cuadro[1]);
+                s_cuadro[0] = (unsigned char *)malloc((size_t)s_bw * s_bh * 4);
+                s_cuadro[1] = (unsigned char *)malloc((size_t)s_bw * s_bh * 4);
+                s_cw = s_bw; s_ch = s_bh;
+            }
             s_base_hecha = s_base_ver;
             fprintf(stderr, "[MAT-FX] masks %dx%d, color %.2f %.2f %.2f\n", s_bw, s_bh, s_m.col[0], s_m.col[1], s_m.col[2]);
             fflush(stderr);
@@ -235,7 +243,7 @@ static DWORD WINAPI fx_hilo(LPVOID unused)
             nv2a_tapete_cuadro((const uint32_t *)s_cuadro[cual], (uint32_t)s_bw, (uint32_t)s_bh);
             cual ^= 1;
             puesto = 1;
-        } else if (puesto && s_base) {  /* off (or out of the duel): the tapete as it is */
+        } else if (puesto && s_base && s_cuadro[cual]) {  /* off (or out of the duel): the tapete as it is */
             memcpy(s_cuadro[cual], s_base, (size_t)s_bw * s_bh * 4);
             nv2a_tapete_cuadro((const uint32_t *)s_cuadro[cual], (uint32_t)s_bw, (uint32_t)s_bh);
             cual ^= 1;

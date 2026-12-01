@@ -213,8 +213,11 @@ static float s_ax, s_ay, s_sx = 1.f, s_sy = 1.f;
 static int s_cw, s_ch;
 
 static void cambio(void) { InterlockedIncrement(&s_version); }
-/* raton.c (2026-11-30): with the panel open the mouse keeps pointer mode */
-int ygo_perfil_abierto(void) { return s_abierto; }
+/* raton.c (2026-11-30): with the panel open the mouse keeps pointer mode.
+ * s_abierto stays set when the menu goes away with the panel open (it is
+ * cleared on the way back, ygo_perfil_rueda), so it counts only while the
+ * menu is up, as the panel's thread shows it (rueda) */
+int ygo_perfil_abierto(void) { return s_abierto && GetTickCount64() - s_rueda_at < 200u; }
 
 static void nombre_del_juego(wchar_t *w)
 {

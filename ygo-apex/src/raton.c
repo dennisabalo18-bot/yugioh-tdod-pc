@@ -6006,27 +6006,85 @@ static void rival_tick(ULONGLONG t)
 /* 2026-11-30 (a player: "no puedo usar control para jugar lo detecta a medias
  * y siempre esta priorizado el cursor"): pointer mode ran on every poll, and
  * on most screens it takes the d-pad and the sticks out (the field, the
- * lists, the boxes) or puts the game's cursor where the pointer is (the
- * title, the Biblioteca, the wheel), even with the mouse untouched. Now the
- * last device used decides, as the button glyphs do (main.c, the kit's
- * xbox_InputLastDevice: a pad press sets it, a key resets it): after a pad
- * press, pointer mode stays out until the mouse moves (6 px) or a mouse
- * button or the wheel is used. The Perfil and the card search, mouse-only
- * panels, keep pointer mode while open (they keep the pad off the game). */
+ * lists, the boxes), takes the pad's A out (mouse_a_off), or puts the game's
+ * cursor where the pointer is (the title, the Biblioteca, the wheel), even
+ * with the mouse untouched. Now a pad press takes over: pointer mode stays
+ * out until the mouse moves (6 px), a mouse button or the wheel is used, or
+ * F3 (the card search's key). A pad press is input on the pad state while
+ * the kit's last device (xbox_InputLastDevice, set by the host pad, reset by
+ * the keyboard and the kit's mouse buttons) is a pad; it is only read here,
+ * so the button pictures (main.c btn_auto_thread) do not change with this.
+ * The Perfil and the card search, mouse-only panels, keep pointer mode while
+ * open (they keep the pad off the game under them). */
 int  xbox_InputLastDevice(void);
-void xbox_InputNoteDevice(int dev);
 int  ygo_perfil_abierto(void);
 int  ygo_buscador_abierto(void);
 
-static int pad_manda(void)
+static int pad_ocupado(const XBOX_GAMEPAD *g)
+{
+    int i;
+    if (g->wButtons)
+        return 1;
+    for (i = 0; i < 8; i++)
+        if (g->bAnalogButtons[i] > 40)
+            return 1;
+    return abs(g->sThumbLX) > 12000 || abs(g->sThumbLY) > 12000
+        || abs(g->sThumbRX) > 12000 || abs(g->sThumbRY) > 12000;
+}
+
+/* What the pointer left for the game's own code to apply on a later frame:
+ * a square, a line or a button under it, held until done (the field waits
+ * for the keys to be up, the boxes keep it for the whole box, the lists
+ * apply their hover every frame). With the pad driving none of it may stay,
+ * or the game's cursor goes back to where the mouse was. */
+static void pedidos_soltar(void)
+{
+    InterlockedExchange(&s_done_seq, s_want_seq);         /* field square */
+    InterlockedExchange(&s_wh_done, s_wh_seq);            /* wheel icon */
+    InterlockedExchange(&s_cmd_done, s_cmd_seq);          /* round buttons */
+    InterlockedExchange(&s_cmd_click, 0);
+    InterlockedExchange(&s_auto, 0);
+    InterlockedExchange(&s_list_want, -1);
+    InterlockedExchange(&s_list_hover, -1);
+    InterlockedExchange(&s_list_steps, 0);
+    InterlockedExchange(&s_tl_want, -1);
+    InterlockedExchange(&s_tl_hover, -1);
+    InterlockedExchange(&s_tl_steps, 0);
+    InterlockedExchange(&s_cb_want, -1);                  /* the wheel's boxes */
+    InterlockedExchange(&s_cb_click, -1);
+    InterlockedExchange(&s_ask_want, -1);                 /* the duel's boxes */
+    InterlockedExchange(&s_ask_click, -1);
+    InterlockedExchange(&s_sp_steps, 0);
+    InterlockedExchange(&s_sp_answer, 0);
+    InterlockedExchange(&s_title_want, -1);
+    InterlockedExchange(&s_lib_want, -1);
+    InterlockedExchange(&s_lib_force, 0);
+    InterlockedExchange(&s_lib_open, -1);
+    InterlockedExchange(&s_lib_drag, -1);
+    InterlockedExchange(&s_lib_scroll, 0);
+    InterlockedExchange(&s_dlg_want, -1);
+    InterlockedExchange(&s_btn_want, -1);
+    InterlockedExchange(&s_opt_want, -1);
+    InterlockedExchange(&s_save_steps, 0);
+    InterlockedExchange(&s_deck_row, -1);
+    InterlockedExchange(&s_deck_cell, -1);
+    InterlockedExchange(&s_deck_hover, -1);
+    InterlockedExchange(&s_deck_wheel, 0);
+    InterlockedExchange(&s_deck_drag, -1);
+    InterlockedExchange(&s_wheel, 0);
+    s_held = 0;                         /* none of the pointer's own presses left held */
+}
+
+static int pad_manda(const XBOX_INPUT_STATE *n)
 {
     static POINT ancla;
     static int hay_ancla, manda;
     static LONG rp_visto, rueda_vista;
     POINT p = { 0, 0 };
-    int raton = 0, frente = s_wnd && GetForegroundWindow() == s_wnd;
+    int raton = 0, frente = s_wnd && GetForegroundWindow() == s_wnd, con_cursor = 0;
     LONG rp = s_rpress, rueda = s_wheel;
     if (frente && GetCursorPos(&p)) {
+        con_cursor = 1;
         if (!hay_ancla)
             ancla = p, hay_ancla = 1;
         if (abs(p.x - ancla.x) > 6 || abs(p.y - ancla.y) > 6)
@@ -6034,27 +6092,28 @@ static int pad_manda(void)
     } else
         hay_ancla = 0;
     if (frente && ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) || (GetAsyncKeyState(VK_RBUTTON) & 0x8000)
-                   || rp != rp_visto || (rueda && rueda != rueda_vista)))
+                   || (GetAsyncKeyState(VK_MBUTTON) & 0x8000) || (GetAsyncKeyState(VK_F3) & 0x8000)
+                   || rp != rp_visto || (rueda && rueda != rueda_vista)
+                   || xbox_InputMouseHeld(XBOX_MOUSE_LEFT) || xbox_InputMouseHeld(XBOX_MOUSE_RIGHT)
+                   || xbox_InputMouseHeld(XBOX_MOUSE_WHEEL_UP) || xbox_InputMouseHeld(XBOX_MOUSE_WHEEL_DOWN)))
         raton = 1;
     rp_visto = rp;
-    rueda_vista = rueda;
-    if (raton) {
-        if (frente)
-            ancla = p;
-        if (xbox_InputLastDevice() >= 1)
-            xbox_InputNoteDevice(0);
-    } else if (!manda && frente)
-        ancla = p;                      /* the mouse at rest: where it rests */
-    {
-        int ahora = xbox_InputLastDevice() >= 1 && !ygo_perfil_abierto() && !ygo_buscador_abierto();
-        if (ahora != manda) {
-            manda = ahora;
-            if (manda)
-                s_held = 0;             /* none of the pointer's own presses left held */
-            fprintf(stderr, "[MOUSE] %s\n", manda ? "the controller drives: pointer mode off"
-                                                   : "the mouse drives again: pointer mode on");
+    rueda_vista = rueda;            /* a change: the wheel turned (a count left unread is no turn) */
+    if (!manda) {
+        if (con_cursor)
+            ancla = p;                  /* the mouse at rest: where it rests */
+        /* a pad press, with nothing of the mouse's this poll */
+        if (!raton && xbox_InputLastDevice() >= 1 && pad_ocupado(&n->Gamepad)
+                && !ygo_perfil_abierto() && !ygo_buscador_abierto()) {
+            manda = 1;
+            pedidos_soltar();
+            fprintf(stderr, "[MOUSE] the controller drives: pointer mode off\n");
             fflush(stderr);
         }
+    } else if (raton) {
+        manda = 0;
+        fprintf(stderr, "[MOUSE] the mouse drives again: pointer mode on\n");
+        fflush(stderr);
     }
     return manda;
 }
@@ -6089,7 +6148,7 @@ void ygo_mouse_apply(XBOX_INPUT_STATE *n)
             n->Gamepad.wButtons &= (WORD)~XBOX_GAMEPAD_DPAD_UP;
         if (xbox_InputMouseHeld(XBOX_MOUSE_WHEEL_DOWN))
             n->Gamepad.wButtons &= (WORD)~XBOX_GAMEPAD_DPAD_DOWN;
-        if (!pad_manda())
+        if (!pad_manda(n))
             pointer_mode(n, t);
         /* a click on a voice line's balloon: A, after every screen's own */
         if (t < s_voz_until)

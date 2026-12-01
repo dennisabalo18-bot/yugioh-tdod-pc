@@ -560,7 +560,7 @@ index eb085ce..ca94969 100644
  
  #endif
 diff --git a/src/d3d/nv2a_pb_d3d11.c b/src/d3d/nv2a_pb_d3d11.c
-index 559498f..9ac3889 100644
+index 559498f..8bca1e2 100644
 --- a/src/d3d/nv2a_pb_d3d11.c
 +++ b/src/d3d/nv2a_pb_d3d11.c
 @@ -41,6 +41,7 @@
@@ -1610,7 +1610,7 @@ index 559498f..9ac3889 100644
          if (e->gen != g->flips || e->pack_gen != pg || ready) {
              uint64_t h = tex_hash_pal(mem, t, bytes);
              s_tex_rehash++;
-@@ -3131,70 +3844,880 @@ static int aspect_quad(struct aspect_batch *hp, const struct nv2a_pb_vsh *v, Ren
+@@ -3131,70 +3844,905 @@ static int aspect_quad(struct aspect_batch *hp, const struct nv2a_pb_vsh *v, Ren
      return bars && nv2a_aspect_band((const float (*)[2])xy, hp->count, rt->w, rt->h, bars);
  }
  
@@ -2023,12 +2023,35 @@ index 559498f..9ac3889 100644
 +static uint32_t s_tap_made;
 +static ID3D11ShaderResourceView *s_tap_srv;
 +
++/* ygo-port 2026-11-30 (a player: changing the tapete in the Perfil dropped
++ * the fps until the game had to be closed): every buffer handed over was kept
++ * for good, 4 MB a tapete (2048 x 512), and the Perfil's arrow held steps one
++ * every 60 ms. A draw takes the pointer once per change (tap_srv / tap2_srv,
++ * on the gen bump) and copies it at once (CreateTexture2D, UpdateSubresource),
++ * so the last three are kept and the older ones freed. A lock: two tapete
++ * workers can overlap for a moment (fundas.c tapete_hilo). */
++static SRWLOCK s_tap_keep_lock = SRWLOCK_INIT;
++static void tap_keep(uint32_t **kept, uint32_t *p)
++{
++    uint32_t *old;
++    AcquireSRWLockExclusive(&s_tap_keep_lock);
++    old = kept[2];
++    kept[2] = kept[1];
++    kept[1] = kept[0];
++    kept[0] = p;
++    ReleaseSRWLockExclusive(&s_tap_keep_lock);
++    free(old);
++}
++static uint32_t *s_tap_kept[3], *s_tap2_kept[3];
++
 +void nv2a_tapete(const uint32_t *texels, uint32_t w, uint32_t h)
 +{
 +    uint32_t *p = NULL;
 +    if (texels && w && h && (p = (uint32_t *)malloc((size_t)w * h * 4u)) != NULL)
 +        memcpy(p, texels, (size_t)w * h * 4u);
-+    /* the old buffer is kept (a draw may be reading it): one per change */
++    /* the old buffer is kept a while (a draw may be reading it), see tap_keep */
++    if (p)
++        tap_keep(s_tap_kept, p);
 +    s_tap_w = p ? w : 0;
 +    s_tap_h = p ? h : 0;
 +    s_tap_px = p;
@@ -2063,6 +2086,8 @@ index 559498f..9ac3889 100644
 +    uint32_t *p = NULL;
 +    if (texels && w && h && (p = (uint32_t *)malloc((size_t)w * h * 4u)) != NULL)
 +        memcpy(p, texels, (size_t)w * h * 4u);
++    if (p)
++        tap_keep(s_tap2_kept, p);       /* 2026-11-30: the older ones freed, as the player's */
 +    s_tap2_w = p ? w : 0;
 +    s_tap2_h = p ? h : 0;
 +    s_tap2_px = p;
@@ -2549,7 +2574,7 @@ index 559498f..9ac3889 100644
              nv2a_ps_consts_rt(&pc, n, t, src->w, src->h);
              if (nv2a_rt_no_alpha(nv2a_tex_linear_twin(t->color)))
                  pc.alpha_only[n] = 2;
-@@ -3301,6 +4824,37 @@ static ID3D11PixelShader *setup_pixel(struct aspect_batch *hp)
+@@ -3301,6 +4849,37 @@ static ID3D11PixelShader *setup_pixel(struct aspect_batch *hp)
          s_cb_ps_shadow = pc;
          s_cb_ps_ok = 1;
      }
@@ -2587,7 +2612,7 @@ index 559498f..9ac3889 100644
      ID3D11DeviceContext_PSSetShaderResources(s_ctx, 0, 4, srv);
      if (!sc_on() || memcmp(s_sc.smp, smp, sizeof smp)) {
          ID3D11DeviceContext_PSSetSamplers(s_ctx, 0, 4, smp);
-@@ -3741,12 +5295,22 @@ static int px_on(void)
+@@ -3741,12 +5320,22 @@ static int px_on(void)
              s_px_f1 = k == 2 ? b : a;
          }
          s_px_max = m ? atoi(m) : 400;
@@ -2611,7 +2636,7 @@ index 559498f..9ac3889 100644
  }
  
  static ID3D11PixelShader *px_shader(int pass)
-@@ -4075,11 +5639,14 @@ int nv2a_d3d11_pause_focus(int set)
+@@ -4075,11 +5664,14 @@ int nv2a_d3d11_pause_focus(int set)
      return s_pause_focus;
  }
  
@@ -2626,7 +2651,7 @@ index 559498f..9ac3889 100644
      }
      return s_sync_interval != 0;
  }
-@@ -4185,69 +5752,715 @@ static void set_vp(const struct nv2a_pb_vsh *v, const struct nv2a_pb_gpu *g,
+@@ -4185,76 +5777,722 @@ static void set_vp(const struct nv2a_pb_vsh *v, const struct nv2a_pb_gpu *g,
          if (sr.right > r) sr.right = r;
          if (sr.right < sr.left) sr.right = sr.left;
      }
@@ -2735,11 +2760,16 @@ index 559498f..9ac3889 100644
          }
 -        idx = grown;
 -        idx_cap = d->idx_count * 3u;
-     }
+-    }
 -    nidx = convert_indices(d, lo, idx, &topo);
 -    rs = rasterizer_state(&cull_all);
 -    if (!nidx) {
 -        s_draws_skipped++;
+-        return;
+     }
+-    if (cull_all && (topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
+-                     || topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)) {
+-        s_draws_culled++;
 -        return;
 +    /* ygo-port 2026-11-21: the opponent's second mascot sits inside the first's
 +     * rect, so a mascot is known first by its picture (the stage texture), and
@@ -2774,7 +2804,8 @@ index 559498f..9ac3889 100644
 +            }
 +            return m->ocultar;
 +        }
-+    }
+     }
+-
 +    return 0;
 +}
 +
@@ -3394,10 +3425,17 @@ index 559498f..9ac3889 100644
 +    if (!nidx) {
 +        s_draws_skipped++;
 +        return;
-     }
-     if (cull_all && (topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
-                      || topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)) {
-@@ -4524,12 +6737,16 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
++    }
++    if (cull_all && (topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST
++                     || topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP)) {
++        s_draws_culled++;
++        return;
++    }
++
+     /* Streams: each one the shader reads. One in a format the input
+      * assembler reads natively is copied as it is: vertices lo..hi of its
+      * buffer in one block, shared by every stream interleaved in it (same
+@@ -4524,12 +6762,16 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
          ID3D11DepthStencilState *dss = s_ds_off;
          /* Stencil only on a Z24S8 zeta surface, as on the CPU. */
          int use_s = v->stencil_enable && ((g->format >> 4) & 0xF) == 2;
@@ -3414,7 +3452,7 @@ index 559498f..9ac3889 100644
              }
          }
          {
-@@ -4550,11 +6767,32 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
+@@ -4550,11 +6792,32 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
              }
          }
          {
@@ -3448,7 +3486,7 @@ index 559498f..9ac3889 100644
              if (!sc || s_sc.bs != bs || memcmp(s_sc.bf, bf, sizeof bf)) {
                  ID3D11DeviceContext_OMSetBlendState(s_ctx, bs, bf, 0xFFFFFFFF);
                  s_sc.bs = bs;
-@@ -4596,6 +6834,8 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
+@@ -4596,6 +6859,8 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
              if (skip_post < 0)
                  skip_post = recomp_env(RENV_D3D11_DEBUG_PS_SKIP_POST) != NULL;
              s_dbg_post = skip_post && !v->depth_enable && d->idx_count <= 8;
@@ -3457,7 +3495,7 @@ index 559498f..9ac3889 100644
              ps = setup_pixel(&hp);
              /* setup_pixel may have compiled (and evicted) a shader */
              if (!sc_on() || s_sc.ps != ps) {
-@@ -4625,16 +6865,101 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
+@@ -4625,16 +6890,101 @@ static void d3d11_on_draw(const struct nv2a_pb_draw *d)
          set_vp(v, g, rt, hp.place, hp.two_d || flat, cb,
                 uw && hp.two_d && have_x && !hp.full_w
                 && (uw_hud() == 2 || (uw_hud() == 1 && !d->program)) ? uw_squeeze() : 1.0f);
@@ -3561,7 +3599,7 @@ index 559498f..9ac3889 100644
      }
      rt->last_draw = ++s_seq;
      s_cur = NULL;
-@@ -4715,6 +7040,20 @@ static void dump_back_buffer(const char *path)
+@@ -4715,6 +7065,20 @@ static void dump_back_buffer(const char *path)
  static int s_chained;                   /* this flip went through present.shader */
  #endif
  
@@ -3582,7 +3620,7 @@ index 559498f..9ac3889 100644
  static void dump_frame(void)
  {
      static const char *prefix;
-@@ -4723,6 +7062,11 @@ static void dump_frame(void)
+@@ -4723,6 +7087,11 @@ static void dump_frame(void)
      size_t n;
      int dir;
  
@@ -3594,7 +3632,7 @@ index 559498f..9ac3889 100644
      if (!checked) {
          checked = 1;
          prefix = recomp_env(RENV_D3D11_DUMP);
-@@ -5167,28 +7511,1376 @@ static void menu_present(void)
+@@ -5167,27 +7536,1375 @@ static void menu_present(void)
      s_sc_init = 0;
  }
  
@@ -3762,6 +3800,8 @@ index 559498f..9ac3889 100644
 +            layer_free(&s_lay[i]);
 +        ReleaseSRWLockExclusive(&s_lay_lock);
          return;
+-    if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
+-                s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
 +    }
 +    if (!s_back || !s_hwnd)
 +        return;
@@ -3777,13 +3817,9 @@ index 559498f..9ac3889 100644
 +        return;
 +    kx = (float)s_back_w / (float)rc.right;
 +    ky = (float)s_back_h / (float)rc.bottom;
-     if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
-                 s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
-         return;
--    if (!rt->srv && FAILED(ID3D11Device_CreateShaderResourceView(
--                s_dev, (ID3D11Resource *)rt->tex, NULL, &rt->srv)))
--        return;
--    present_extent(rt, &cw, &ch);
++    if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
++                s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
++        return;
 +    {
 +        D3D11_MAPPED_SUBRESOURCE m;
 +        float uv[4] = {1.0f, 1.0f, 0.0f, 0.0f};
@@ -4978,16 +5014,15 @@ index 559498f..9ac3889 100644
 +        return;
 +    if (!s_back_rtv && FAILED(ID3D11Device_CreateRenderTargetView(
 +                s_dev, (ID3D11Resource *)s_back, NULL, &s_back_rtv)))
-+        return;
-+    if (!rt->srv && FAILED(ID3D11Device_CreateShaderResourceView(
-+                s_dev, (ID3D11Resource *)rt->tex, NULL, &rt->srv)))
-+        return;
+         return;
+     if (!rt->srv && FAILED(ID3D11Device_CreateShaderResourceView(
+                 s_dev, (ID3D11Resource *)rt->tex, NULL, &rt->srv)))
+         return;
 +    muestra_luz(rt);                    /* ygo-port: a box's brightness (auto.c) */
-+    present_extent(rt, &cw, &ch);
+     present_extent(rt, &cw, &ch);
      /* hor+: the pads go to the screen with the frame (Metal's present) */
      hcw = (cw + 2u * rt->pad) * rt->n;
-     hch = ch * rt->n;
-@@ -5206,9 +8898,21 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
+@@ -5206,9 +8923,21 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
          r.h = (int32_t)s_back_h;
          whole = 1;
      }
@@ -5009,7 +5044,7 @@ index 559498f..9ac3889 100644
          if (FAILED(ID3D11DeviceContext_Map(s_ctx, (ID3D11Resource *)s_blit_cb, 0,
                                             D3D11_MAP_WRITE_DISCARD, 0, &m)))
              return;
-@@ -5240,6 +8944,13 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
+@@ -5240,6 +8969,13 @@ static void present_blit(RenderTarget *rt, int filter, unsigned overscan, int in
                      || (filter == NV2A_PRESENT_INTEGER && !whole)]);
      ID3D11DeviceContext_Draw(s_ctx, 3, 0);
      ID3D11DeviceContext_PSSetShaderResources(s_ctx, 0, 1, &none);
@@ -5023,7 +5058,7 @@ index 559498f..9ac3889 100644
      /* Every binding above went behind the draw path's state shadow. */
      s_sc_init = 0;
  #ifdef XBOXRECOMP_ENHANCE
-@@ -5432,6 +9143,7 @@ static int present_chain(RenderTarget *rt, int filter, int internal)
+@@ -5432,6 +9168,7 @@ static int present_chain(RenderTarget *rt, int filter, int internal)
      }
      if (r.w <= 0 || r.h <= 0)
          return 0;
@@ -5031,7 +5066,7 @@ index 559498f..9ac3889 100644
      ID3D11DeviceContext_ClearRenderTargetView(s_ctx, s_back_rtv, black);
      lv.x = (float)r.x;
      lv.y = (float)r.y;
-@@ -5743,6 +9455,40 @@ static void gpu_mem_note(void)
+@@ -5743,6 +9480,40 @@ static void gpu_mem_note(void)
      mem_stats_gpu_note("d3d11", loc.CurrentUsage, nl.CurrentUsage);
  }
  
@@ -5072,7 +5107,7 @@ index 559498f..9ac3889 100644
  static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
  {
      HRESULT hr;
-@@ -5840,6 +9586,13 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5840,6 +9611,13 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
          } else if (same) {
              ID3D11DeviceContext_CopyResource(s_ctx, (ID3D11Resource *)s_back,
                                               (ID3D11Resource *)s_drawn->tex);
@@ -5086,7 +5121,7 @@ index 559498f..9ac3889 100644
  #ifdef XBOXRECOMP_ENHANCE
              s_ovl_place.x = s_ovl_place.y = 0;
              s_ovl_place.w = (int32_t)s_back_w;
-@@ -5885,7 +9638,69 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5885,7 +9663,69 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
          s_probe_px = (UINT)s_probe_x < s_back_w && (UINT)s_probe_y < s_back_h
                     ? read_tex_pixel(s_back, (UINT)s_probe_x, (UINT)s_probe_y)
                     : 0xDEADBEEFu;
@@ -5156,7 +5191,7 @@ index 559498f..9ac3889 100644
      /* rdr-port: a frame over 150 ms since the last one goes to the log with
       * the shaders compiled in it, to tell those stalls from others (a load,
       * the disk, the PC); at most 300 lines a run. */
-@@ -5897,32 +9712,62 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5897,32 +9737,62 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
          uint64_t r, b, u;
          double now = sh_now_ms();
          xbox_FileReadStats(&r, &b, &u);
@@ -5224,7 +5259,7 @@ index 559498f..9ac3889 100644
      if (FAILED(hr) && s_presents < 4)
          fprintf(stderr, LOGP "Present hr=0x%08lX\n", (unsigned long)hr);
      /* FLIP_DISCARD unbinds the back buffer; the next frame rebinds its own
-@@ -5965,6 +9810,7 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
+@@ -5965,6 +9835,7 @@ static void d3d11_flip(uint32_t surface_offset, uint32_t pitch)
                  (unsigned long long)s_draws_bconst,
                  nv2a_pb_gpu_state()->blend_color_writes,
                  nv2a_pb_gpu_state()->blend_color);
@@ -5232,7 +5267,7 @@ index 559498f..9ac3889 100644
  }
  
  /* render.scale changed at this flip: every target and depth buffer was made
-@@ -6425,7 +10271,9 @@ static void movie_show(ID3D11ShaderResourceView *srv, UINT w, UINT h)
+@@ -6425,7 +10296,9 @@ static void movie_show(ID3D11ShaderResourceView *srv, UINT w, UINT h)
      ovl_present();
      nv2a_stats_add(NV2A_STAT_PRESENTS, 1);
  #endif
