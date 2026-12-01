@@ -2874,6 +2874,7 @@ static void a_ref(float gx, float gy, float *x, float *y)
     *y = (py - (float)s_ch * 0.5f) / s_s + REF_CY;
 }
 
+static const ygo_stats *s_st_fijo;       /* que_hay: the statistics already read */
 static int que_hay(float x, float y)
 {
     int i;
@@ -2895,7 +2896,10 @@ static int que_hay(float x, float y)
     }
     if (s_pagina == PAG_ESTAD) {              /* the statistics: the rivals */
         ygo_stats st;
-        ygo_estadisticas(&st);
+        if (s_st_fijo)
+            st = *s_st_fijo;                  /* the pad's sweep: read once (ygo_perfil_mando) */
+        else
+            ygo_estadisticas(&st);
         if (st.dificil_ch >= 0 && x >= 348.f && x <= 868.f && y >= 831.f && y <= 941.f)
             return RIVAL_DIF;
         for (i = 0; i < st.n_ult; i++)
@@ -2969,6 +2973,169 @@ static void teclear(void)
     }
 }
 
+/* the panel opens (the button clicked, or the pad's A on it); s_cs held */
+static void abrir(void)
+{
+    s_abierto = 1;
+    s_pagina = 0;
+    ygo_prestado_revisar_todos();
+    s_mazo.ch = -1;
+    s_abrir_t = GetTickCount64();
+    s_cerrar_t = 0;
+    s_sobre_boton = 0;
+    s_sobre = NADA;
+    s_editando = 0;
+    cambio();
+    fprintf(stderr, "[PROFILE] opened\n");
+    fflush(stderr);
+}
+
+/* a click (or the pad's A, ygo_perfil_mando) on q, the panel open; s_cs held */
+static void clic_en(int q)
+{
+    int n;
+    if (s_editando && q != NOMBRE) {      /* a click elsewhere keeps the name */
+        if (wcslen(s_edit)) {
+            wcscpy(s_nombre, s_edit);
+            nombre_al_juego(s_edit);
+            guardar();
+        }
+        s_editando = 0;
+    }
+    if (s_mazo.ch >= 0 && s_mazo.grande > 0) {
+        s_mazo.grande = 0;              /* the big card: any click closes it */
+        s_sobre = NADA;
+        cambio();
+        return;
+    }
+    if (s_mazo.ch >= 0 && s_mazo.conf) {
+        /* the question: Aceptar lends the deck, anything else is no */
+        if (q == CONF_SI) {
+            ygo_prestado_usar(s_mazo.ch, 1);
+            ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
+        }
+        s_mazo.conf = 0;
+        s_sobre = NADA;
+        cambio();
+        return;
+    }
+    if (s_mazo.ch >= 0 && q == MAZO_BOTON) {
+        /* "Probar este Mazo": the question first; "Devolver el mazo": at once */
+        ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
+        if (s_mazo.pi.activo) {
+            ygo_prestado_usar(s_mazo.ch, 0);
+            ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
+        } else if (s_mazo.pi.ganado) {      /* yours: at once (the user: "simplemente apretando") */
+            ygo_prestado_usar(s_mazo.ch, 1);
+            ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
+        } else if (s_mazo.pi.usos > 0)
+            s_mazo.conf = 1;
+        s_sobre = NADA;
+        cambio();
+        return;
+    }
+    if (s_mazo.ch >= 0 && q != PAG_ANT && q != PAG_SIG) {
+        /* the deck panel: a card shows big; the X or a click off it closes it */
+        if (q >= MAZO_CARTA && q < MAZO_CARTA + 2 * MAZO_MAX) {
+            int lado = (q - MAZO_CARTA) / MAZO_MAX, i = (q - MAZO_CARTA) % MAZO_MAX;
+            if (i < (lado ? s_mazo.na : s_mazo.nf))
+                s_mazo.grande = lado ? s_mazo.a[i].k : s_mazo.f[i].k;
+            s_sobre = NADA;
+        } else if (q == MAZO_X || q == NADA) {
+            s_mazo.ch = -1;
+            s_sobre = NADA;
+        }
+        cambio();
+        return;
+    }
+    if (q >= RETRATO0 && q < RETRATO0 + NRIVALES) {
+        if (desbloqueado(k_rivales[q - RETRATO0]))
+            mazo_abrir(k_rivales[q - RETRATO0]);
+        s_sobre = NADA;
+        cambio();
+        return;
+    }
+    if (q == RIVAL_DIF || (q >= RIVAL0 && q < RIVAL0 + YGO_ULTIMOS)) {
+        ygo_stats st;
+        ygo_estadisticas(&st);
+        if ((q == RIVAL_DIF ? st.dificil_ch >= 0 : q - RIVAL0 < st.n_ult)
+                && desbloqueado(q == RIVAL_DIF ? st.dificil_ch : st.ult[q - RIVAL0].ch))
+            mazo_abrir(q == RIVAL_DIF ? st.dificil_ch : st.ult[q - RIVAL0].ch);
+        s_sobre = NADA;
+        cambio();
+        return;
+    }
+    switch (q) {
+    /* 2026-11-20 (the user: "eliminar los Botones ... ahora sera haciendo
+     * click en el tapete y se cambia entre las 4 opciones y el deck lo
+     * mismo"): the tapete cycles its light (not the Clásico, the game's),
+     * the deck its frame (not the Clásica) */
+    case FOTO:
+        if (ygo_tapete_get() >= 0) {      /* 2026-11-20: the Clásico too */
+            ygo_tapete_fx_set((ygo_tapete_fx_get() + 1) % 4);
+            xbox_MenuSaveSoon();
+        }
+        break;
+    case FUNDA_FOTO:
+        if (ygo_funda_get() > 0) {
+            ygo_funda_marco_set((ygo_funda_marco_get() + 1) % NMARCOS);
+            xbox_MenuSaveSoon();
+        }
+        break;
+    case MASC_FOTO:
+        InterlockedExchange(&s_pedir_as, ygo_mascota_tuya_get());
+        s_sobre = NADA;
+        break;
+    case PAG_ANT:
+    case PAG_SIG:
+        s_mazo.ch = -1;
+        s_pag_clic[q - PAG_ANT] = GetTickCount64();
+        s_pagina = (s_pagina + (q == PAG_SIG ? 1 : NPAGINAS - 1)) % NPAGINAS;
+        ygo_prestado_revisar_todos();
+        s_editando = 0;
+        s_sobre = NADA;
+        break;
+    /* 2026-11-19 (the user: "si se presiona encima de la foto de los
+     * tapetes no se pueda cambiar (solo con las flechas)"): FOTO only glows */
+    case TAP_ANT:
+    case TAP_SIG:
+        s_fd_clic[q - MASC_ANT] = GetTickCount64();
+        n = ygo_tapete_get() + (q == TAP_ANT ? NTAPETES - 1 : 1);
+        ygo_tapete_set(n % NTAPETES);
+        xbox_MenuSaveSoon();
+        break;
+    case NOMBRE:
+        if (!s_editando) {
+            s_editando = 1;
+            nombre_del_juego(s_edit);
+            if (!s_edit[0])
+                wcscpy(s_edit, s_nombre);
+        }
+        break;
+    case MASC_ANT:
+    case MASC_SIG:
+        s_fd_clic[q - MASC_ANT] = GetTickCount64();
+        n = ygo_mascota_tuya_get() + (q == MASC_SIG ? 1 : NMASCOTAS - 1);
+        ygo_mascota_tuya_set(n % NMASCOTAS);
+        xbox_MenuSaveSoon();
+        break;
+    case FUNDA_ANT:
+    case FUNDA_SIG:
+        s_fd_clic[q - MASC_ANT] = GetTickCount64();
+        n = ygo_funda_get() + (q == FUNDA_SIG ? 1 : NFUNDAS - 1);
+        ygo_funda_set(n % NFUNDAS);
+        xbox_MenuSaveSoon();
+        break;
+    default:
+        if (q >= PUNTO0 && q < PUNTO0 + NMARCOS) {
+            ygo_funda_marco_set(q - PUNTO0);
+            xbox_MenuSaveSoon();
+        }
+        break;
+    }
+    cambio();
+}
+
 /* raton.c's wheel part, first: 0 nothing of ours (the wheel goes on), 1 the
  * pointer is on our button (no wheel hover; a click opens), 2 the panel is
  * open or just closed (the pad state is taken off) */
@@ -3012,18 +3179,7 @@ int ygo_perfil_raton(int over, float gx, float gy, int clic, int derecho)
         if (en) {
             r = 1;
             if (clic) {
-                s_abierto = 1;
-                s_pagina = 0;
-                ygo_prestado_revisar_todos();
-                s_mazo.ch = -1;
-                s_abrir_t = GetTickCount64();
-                s_cerrar_t = 0;
-                s_sobre_boton = 0;
-                s_sobre = NADA;
-                s_editando = 0;
-                cambio();
-                fprintf(stderr, "[PROFILE] opened\n");
-                fflush(stderr);
+                abrir();
                 r = 2;
             }
         }
@@ -3093,153 +3249,226 @@ int ygo_perfil_raton(int over, float gx, float gy, int clic, int derecho)
                 clic = 1;
             }
         }
-        if (clic) {
-            int n;
-            if (s_editando && q != NOMBRE) {      /* a click elsewhere keeps the name */
-                if (wcslen(s_edit)) {
-                    wcscpy(s_nombre, s_edit);
-                    nombre_al_juego(s_edit);
-                    guardar();
-                }
-                s_editando = 0;
-            }
-            if (s_mazo.ch >= 0 && s_mazo.grande > 0) {
-                s_mazo.grande = 0;              /* the big card: any click closes it */
-                s_sobre = NADA;
-                cambio();
-                LeaveCriticalSection(&s_cs);
-                return 2;
-            }
-            if (s_mazo.ch >= 0 && s_mazo.conf) {
-                /* the question: Aceptar lends the deck, anything else is no */
-                if (q == CONF_SI) {
-                    ygo_prestado_usar(s_mazo.ch, 1);
-                    ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
-                }
+        if (clic)
+            clic_en(q);
+    }
+    LeaveCriticalSection(&s_cs);
+    return 2;
+}
+
+/* ---- the pad (2026-11-30, the user with a PS5 pad: "no podes elegir perfil";
+ * chosen: the Perfil is one more place of the wheel) ------------------------
+ * raton.c, with the pad driving: right on the wheel's last icon puts the pad
+ * on our button (ygo_perfil_boton_foco: the same glow and "Perfil" sign as
+ * the pointer over it), A opens the panel (ygo_perfil_boton_abrir). In the
+ * panel (ygo_perfil_mando) the d-pad / stick moves the same glow the pointer
+ * gives (s_sobre) to the nearest target that way, A is a click there (held on
+ * an arrow it steps again as the held button does), B is the right button
+ * (closes what is open, then the panel), LB / RB the pages. The targets and
+ * their places come from que_hay itself, swept over the panel every 8 px, so
+ * the pad goes wherever the pointer can click. Game thread. */
+#define PAD_ARRIBA 1u
+#define PAD_ABAJO 2u
+#define PAD_IZQ 4u
+#define PAD_DER 8u
+#define PAD_A 0x10u
+#define PAD_B 0x20u
+#define PAD_PAG_ANT 0x40u
+#define PAD_PAG_SIG 0x80u
+#define PAD_QMAX 512
+
+void ygo_perfil_boton_foco(int on)
+{
+    if (!s_ok)
+        return;
+    EnterCriticalSection(&s_cs);
+    if (!s_abierto && s_sobre_boton != (on != 0)) {
+        s_sobre_boton = on != 0;
+        cambio();
+    }
+    LeaveCriticalSection(&s_cs);
+}
+
+int ygo_perfil_boton_abrir(void)
+{
+    int ok = 0;
+    if (!s_ok)
+        return 0;
+    EnterCriticalSection(&s_cs);
+    if (!s_abierto && s_boton.p && GetTickCount64() - s_rueda_at < 200u) {
+        abrir();
+        ok = 1;
+    }
+    LeaveCriticalSection(&s_cs);
+    return ok;
+}
+
+/* every target of the panel as it is now, at its middle (capture px); s_cs held */
+static int objetivos(int *qs, float *xs, float *ys)
+{
+    static float sx[PAD_QMAX], sy[PAD_QMAX];
+    static int cnt[PAD_QMAX];
+    ygo_stats st;
+    float x, y;
+    int q, n = 0;
+    memset(cnt, 0, sizeof cnt);
+    memset(sx, 0, sizeof sx);
+    memset(sy, 0, sizeof sy);
+    ygo_estadisticas(&st);
+    s_st_fijo = &st;
+    for (y = REF_CY - REF_H * 0.5f - 24.f; y <= REF_CY + REF_H * 0.5f + 24.f; y += 8.f)     /* the panel, a margin */
+        for (x = REF_CX - REF_W * 0.5f - 64.f; x <= REF_CX + REF_W * 0.5f + 64.f; x += 8.f) {
+            q = que_hay(x, y);
+            if (q <= NADA || q == MAZO_PANEL || q == NOMBRE || q >= PAD_QMAX)
+                continue;
+            sx[q] += x;
+            sy[q] += y;
+            cnt[q]++;
+        }
+    s_st_fijo = NULL;
+    for (q = 0; q < PAD_QMAX; q++)
+        if (cnt[q]) {
+            qs[n] = q;
+            xs[n] = sx[q] / (float)cnt[q];
+            ys[n] = sy[q] / (float)cnt[q];
+            n++;
+        }
+    return n;
+}
+
+/* the target from (fx, fy) toward d (PAD_*), -1 none; d 0: the nearest */
+static int hacia(const int *qs, const float *xs, const float *ys, int n, float fx, float fy, unsigned d)
+{
+    int i, mejor = -1;
+    float mp = 1e30f;
+    (void)qs;
+    for (i = 0; i < n; i++) {
+        float dx = xs[i] - fx, dy = ys[i] - fy, along, across, p;
+        if (d == 0) {
+            p = dx * dx + dy * dy;
+        } else {
+            along = d == PAD_DER ? dx : d == PAD_IZQ ? -dx : d == PAD_ABAJO ? dy : -dy;
+            across = d == PAD_DER || d == PAD_IZQ ? dy : dx;
+            if (along < 12.f)               /* not that way */
+                continue;
+            p = along + 2.f * (across < 0 ? -across : across);
+        }
+        if (p < mp) {
+            mp = p;
+            mejor = i;
+        }
+    }
+    return mejor;
+}
+
+/* ed: the bits pressed now (PAD_*), held: the bits down; 0 the panel is not
+ * open (nothing taken), 2 it is (the game gets no pad) */
+int ygo_perfil_mando(unsigned ed, unsigned held)
+{
+    static float fx = REF_CX, fy = REF_CY;
+    static int rep_q;
+    static ULONGLONG rep_t0, rep_ult;
+    static int qs[PAD_QMAX];
+    static float xs[PAD_QMAX], ys[PAD_QMAX];
+    ULONGLONG ahora = GetTickCount64();
+    int n, i, q;
+    if (!s_ok)
+        return 0;
+    EnterCriticalSection(&s_cs);
+    if (!s_abierto) {
+        LeaveCriticalSection(&s_cs);
+        return 0;
+    }
+    if (s_cerrar_t || ahora - s_abrir_t < PUERTAS_MS || ygo_as_activa()) {
+        LeaveCriticalSection(&s_cs);
+        return 2;                       /* the doors moving, the ace card's preview */
+    }
+    if (ed & PAD_B) {                   /* as the right button: what is open, then the panel */
+        rep_q = 0;
+        if (s_mazo.ch >= 0) {
+            if (s_mazo.conf)
                 s_mazo.conf = 0;
-                s_sobre = NADA;
-                cambio();
-                LeaveCriticalSection(&s_cs);
-                return 2;
-            }
-            if (s_mazo.ch >= 0 && q == MAZO_BOTON) {
-                /* "Probar este Mazo": the question first; "Devolver el mazo": at once */
-                ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
-                if (s_mazo.pi.activo) {
-                    ygo_prestado_usar(s_mazo.ch, 0);
-                    ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
-                } else if (s_mazo.pi.ganado) {      /* yours: at once (the user: "simplemente apretando") */
-                    ygo_prestado_usar(s_mazo.ch, 1);
-                    ygo_prestado_info_de(s_mazo.ch, &s_mazo.pi);
-                } else if (s_mazo.pi.usos > 0)
-                    s_mazo.conf = 1;
-                s_sobre = NADA;
-                cambio();
-                LeaveCriticalSection(&s_cs);
-                return 2;
-            }
-            if (s_mazo.ch >= 0 && q != PAG_ANT && q != PAG_SIG) {
-                /* the deck panel: a card shows big; the X or a click off it closes it */
-                if (q >= MAZO_CARTA && q < MAZO_CARTA + 2 * MAZO_MAX) {
-                    int lado = (q - MAZO_CARTA) / MAZO_MAX, i = (q - MAZO_CARTA) % MAZO_MAX;
-                    if (i < (lado ? s_mazo.na : s_mazo.nf))
-                        s_mazo.grande = lado ? s_mazo.a[i].k : s_mazo.f[i].k;
-                    s_sobre = NADA;
-                } else if (q == MAZO_X || q == NADA) {
-                    s_mazo.ch = -1;
-                    s_sobre = NADA;
-                }
-                cambio();
-                LeaveCriticalSection(&s_cs);
-                return 2;
-            }
-            if (q >= RETRATO0 && q < RETRATO0 + NRIVALES) {
-                if (desbloqueado(k_rivales[q - RETRATO0]))
-                    mazo_abrir(k_rivales[q - RETRATO0]);
-                s_sobre = NADA;
-                cambio();
-                LeaveCriticalSection(&s_cs);
-                return 2;
-            }
-            if (q == RIVAL_DIF || (q >= RIVAL0 && q < RIVAL0 + YGO_ULTIMOS)) {
-                ygo_stats st;
-                ygo_estadisticas(&st);
-                if ((q == RIVAL_DIF ? st.dificil_ch >= 0 : q - RIVAL0 < st.n_ult)
-                        && desbloqueado(q == RIVAL_DIF ? st.dificil_ch : st.ult[q - RIVAL0].ch))
-                    mazo_abrir(q == RIVAL_DIF ? st.dificil_ch : st.ult[q - RIVAL0].ch);
-                s_sobre = NADA;
-                cambio();
-                LeaveCriticalSection(&s_cs);
-                return 2;
-            }
-            switch (q) {
-            /* 2026-11-20 (the user: "eliminar los Botones ... ahora sera haciendo
-             * click en el tapete y se cambia entre las 4 opciones y el deck lo
-             * mismo"): the tapete cycles its light (not the Clásico, the game's),
-             * the deck its frame (not the Clásica) */
-            case FOTO:
-                if (ygo_tapete_get() >= 0) {      /* 2026-11-20: the Clásico too */
-                    ygo_tapete_fx_set((ygo_tapete_fx_get() + 1) % 4);
-                    xbox_MenuSaveSoon();
-                }
-                break;
-            case FUNDA_FOTO:
-                if (ygo_funda_get() > 0) {
-                    ygo_funda_marco_set((ygo_funda_marco_get() + 1) % NMARCOS);
-                    xbox_MenuSaveSoon();
-                }
-                break;
-            case MASC_FOTO:
-                InterlockedExchange(&s_pedir_as, ygo_mascota_tuya_get());
-                s_sobre = NADA;
-                break;
-            case PAG_ANT:
-            case PAG_SIG:
+            else if (s_mazo.grande > 0)
+                s_mazo.grande = 0;
+            else
                 s_mazo.ch = -1;
-                s_pag_clic[q - PAG_ANT] = GetTickCount64();
-                s_pagina = (s_pagina + (q == PAG_SIG ? 1 : NPAGINAS - 1)) % NPAGINAS;
-                ygo_prestado_revisar_todos();
-                s_editando = 0;
-                s_sobre = NADA;
-                break;
-            /* 2026-11-19 (the user: "si se presiona encima de la foto de los
-             * tapetes no se pueda cambiar (solo con las flechas)"): FOTO only glows */
-            case TAP_ANT:
-            case TAP_SIG:
-                s_fd_clic[q - MASC_ANT] = GetTickCount64();
-                n = ygo_tapete_get() + (q == TAP_ANT ? NTAPETES - 1 : 1);
-                ygo_tapete_set(n % NTAPETES);
-                xbox_MenuSaveSoon();
-                break;
-            case NOMBRE:
-                if (!s_editando) {
-                    s_editando = 1;
-                    nombre_del_juego(s_edit);
-                    if (!s_edit[0])
-                        wcscpy(s_edit, s_nombre);
-                }
-                break;
-            case MASC_ANT:
-            case MASC_SIG:
-                s_fd_clic[q - MASC_ANT] = GetTickCount64();
-                n = ygo_mascota_tuya_get() + (q == MASC_SIG ? 1 : NMASCOTAS - 1);
-                ygo_mascota_tuya_set(n % NMASCOTAS);
-                xbox_MenuSaveSoon();
-                break;
-            case FUNDA_ANT:
-            case FUNDA_SIG:
-                s_fd_clic[q - MASC_ANT] = GetTickCount64();
-                n = ygo_funda_get() + (q == FUNDA_SIG ? 1 : NFUNDAS - 1);
-                ygo_funda_set(n % NFUNDAS);
-                xbox_MenuSaveSoon();
-                break;
-            default:
-                if (q >= PUNTO0 && q < PUNTO0 + NMARCOS) {
-                    ygo_funda_marco_set(q - PUNTO0);
-                    xbox_MenuSaveSoon();
-                }
-                break;
-            }
+        } else {
+            s_editando = 0;
+            s_cerrar_t = ahora;
+            fprintf(stderr, "[PROFILE] closed (pad)\n");
+            fflush(stderr);
+        }
+        s_sobre = NADA;
+        cambio();
+        LeaveCriticalSection(&s_cs);
+        return 2;
+    }
+    if (ed & (PAD_PAG_ANT | PAD_PAG_SIG)) {
+        if (!(s_mazo.ch >= 0 && s_pagina != 0))     /* as the arrows: not under an open deck */
+            clic_en(ed & PAD_PAG_SIG ? PAG_SIG : PAG_ANT);
+        ed &= ~(PAD_ARRIBA | PAD_ABAJO | PAD_IZQ | PAD_DER | PAD_A);
+        rep_q = 0;
+        s_sobre = NADA;                 /* the glow comes back on the next move */
+        cambio();
+    }
+    if (!(ed & (PAD_ARRIBA | PAD_ABAJO | PAD_IZQ | PAD_DER | PAD_A))
+            && !(rep_q && (held & PAD_A))) {
+        if (!(held & PAD_A))
+            rep_q = 0;
+        LeaveCriticalSection(&s_cs);
+        return 2;
+    }
+    n = objetivos(qs, xs, ys);
+    /* where the glow is (or was last): its target's middle */
+    for (i = 0; i < n && qs[i] != s_sobre; i++)
+        ;
+    if (i < n) {
+        fx = xs[i];
+        fy = ys[i];
+    }
+    if (ed & (PAD_ARRIBA | PAD_ABAJO | PAD_IZQ | PAD_DER)) {
+        unsigned d = ed & PAD_ARRIBA ? PAD_ARRIBA : ed & PAD_ABAJO ? PAD_ABAJO : ed & PAD_IZQ ? PAD_IZQ : PAD_DER;
+        int k = hacia(qs, xs, ys, n, fx, fy, i < n ? d : 0u);
+        rep_q = 0;
+        if (k >= 0 && qs[k] != s_sobre) {
+            s_sobre = qs[k];
+            fx = xs[k];
+            fy = ys[k];
+            cambio();
+        }
+        LeaveCriticalSection(&s_cs);
+        return 2;
+    }
+    if (i >= n) {                       /* A with no glow: the glow first, nearest to where it was */
+        int k = hacia(qs, xs, ys, n, fx, fy, 0u);
+        rep_q = 0;
+        if (k >= 0) {
+            s_sobre = qs[k];
+            fx = xs[k];
+            fy = ys[k];
+            cambio();
+        }
+        LeaveCriticalSection(&s_cs);
+        return 2;
+    }
+    q = s_sobre;
+    if (ed & PAD_A) {
+        rep_q = q >= MASC_ANT && q <= TAP_SIG ? q : 0;
+        rep_t0 = rep_ult = ahora;
+    } else if (rep_q != q || ahora - rep_t0 < 400u
+               || ahora - rep_ult < (ahora - rep_t0 >= 1500u ? 60u : 110u)) {
+        LeaveCriticalSection(&s_cs);    /* A held: its steps come at the button's pace */
+        return 2;
+    } else
+        rep_ult = ahora;
+    clic_en(q);
+    /* the click may have taken the glow off (a page, the deck opened): back on
+     * the target nearest to where it was */
+    if (s_abierto && !s_cerrar_t && s_sobre == NADA) {
+        n = objetivos(qs, xs, ys);
+        i = hacia(qs, xs, ys, n, fx, fy, 0u);
+        if (i >= 0) {
+            s_sobre = qs[i];
             cambio();
         }
     }

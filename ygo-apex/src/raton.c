@@ -6014,8 +6014,9 @@ static void rival_tick(ULONGLONG t)
  * the kit's last device (xbox_InputLastDevice, set by the host pad, reset by
  * the keyboard and the kit's mouse buttons) is a pad; it is only read here,
  * so the button pictures (main.c btn_auto_thread) do not change with this.
- * The Perfil and the card search, mouse-only panels, keep pointer mode while
- * open (they keep the pad off the game under them). */
+ * The card search, a mouse and keyboard panel, keeps pointer mode while open
+ * (it keeps the pad off the game under it); the Perfil has the pad too
+ * (pad_perfil). */
 int  xbox_InputLastDevice(void);
 int  ygo_perfil_abierto(void);
 int  ygo_buscador_abierto(void);
@@ -6037,6 +6038,9 @@ static int pad_ocupado(const XBOX_GAMEPAD *g)
  * for the keys to be up, the boxes keep it for the whole box, the lists
  * apply their hover every frame). With the pad driving none of it may stay,
  * or the game's cursor goes back to where the mouse was. */
+static int s_pf_foco;                   /* pad_perfil (below): the pad is on the Perfil button */
+void ygo_perfil_boton_foco(int on);
+
 static void pedidos_soltar(void)
 {
     InterlockedExchange(&s_done_seq, s_want_seq);         /* field square */
@@ -6073,6 +6077,85 @@ static void pedidos_soltar(void)
     InterlockedExchange(&s_deck_drag, -1);
     InterlockedExchange(&s_wheel, 0);
     s_held = 0;                         /* none of the pointer's own presses left held */
+    s_pf_foco = 0;
+    ygo_perfil_boton_foco(0);           /* the pointer's glow on the Perfil button off */
+}
+
+/* 2026-11-30 (the user with a PS5 pad: "no podes elegir perfil"; chosen: the
+ * Perfil is one more place of the wheel). With the pad driving: on the
+ * wheel's last icon (the rightmost, Salir a Windows; the game's "next",
+ * sub_0010D460, does nothing past it) right puts the pad on the Perfil
+ * button (perfil.c: the pointer's glow and the "Perfil" sign), A opens the
+ * panel, left / up / down / B go back to the icon. In the panel perfil.c
+ * takes the pad (ygo_perfil_mando). A press that opened or closed something
+ * reaches the game only once all is let go (the B that closed the panel is
+ * not the wheel's B). */
+int  ygo_perfil_mando(unsigned ed, unsigned held);
+void ygo_perfil_boton_foco(int on);
+int  ygo_perfil_boton_abrir(void);
+
+static void pad_perfil(XBOX_INPUT_STATE *n, ULONGLONG t)
+{
+    static unsigned antes;
+    static int esperar;
+    unsigned held = 0, ed;
+    WORD b = n->Gamepad.wButtons;
+    uint32_t w = s_wh_obj;
+    int quieta, sel;
+    if (b & XBOX_GAMEPAD_DPAD_UP) held |= 1u;
+    if (b & XBOX_GAMEPAD_DPAD_DOWN) held |= 2u;
+    if (b & XBOX_GAMEPAD_DPAD_LEFT) held |= 4u;
+    if (b & XBOX_GAMEPAD_DPAD_RIGHT) held |= 8u;
+    if (n->Gamepad.bAnalogButtons[XBOX_BUTTON_A] > 30) held |= 0x10u;
+    if (n->Gamepad.bAnalogButtons[XBOX_BUTTON_B] > 30) held |= 0x20u;
+    if (n->Gamepad.bAnalogButtons[5] > 30) held |= 0x40u;          /* White: LB */
+    if (n->Gamepad.bAnalogButtons[4] > 30) held |= 0x80u;          /* Black: RB */
+    ed = held & ~antes;
+    antes = held;
+    if (ygo_perfil_abierto() && ygo_perfil_mando(ed, held) == 2) {
+        memset(&n->Gamepad, 0, sizeof n->Gamepad);
+        esperar = 1;
+        s_pf_foco = 0;
+        return;
+    }
+    if (esperar) {
+        if (held) {
+            memset(&n->Gamepad, 0, sizeof n->Gamepad);
+            return;
+        }
+        esperar = 0;
+    }
+    quieta = w && s_wh_n >= 2 && t - s_wh_at < 150u && MEM32(w + 0x6C) == 0 && MEM32(w + 0x9C) == 0;
+    sel = quieta ? (int)MEM32(w + 0xA0) : -1;
+    if (!s_pf_foco) {
+        if ((ed & 8u) && quieta && sel == s_wh_n - 1) {
+            s_pf_foco = 1;
+            ygo_perfil_boton_foco(1);
+            memset(&n->Gamepad, 0, sizeof n->Gamepad);
+            fprintf(stderr, "[MOUSE] pad: on the Perfil button\n");
+            fflush(stderr);
+        }
+        return;
+    }
+    if (!quieta || sel != s_wh_n - 1) {             /* the wheel went on without us */
+        s_pf_foco = 0;
+        ygo_perfil_boton_foco(0);
+        return;
+    }
+    if (ed & 0x10u) {
+        s_pf_foco = 0;
+        ygo_perfil_boton_foco(0);
+        if (ygo_perfil_boton_abrir()) {
+            fprintf(stderr, "[MOUSE] pad: Perfil opened\n");
+            fflush(stderr);
+        }
+        esperar = 1;
+    } else if (ed & (0x20u | 1u | 2u | 4u)) {
+        s_pf_foco = 0;
+        ygo_perfil_boton_foco(0);
+        esperar = 1;                    /* back on the icon, the press not the game's */
+    }
+    memset(&n->Gamepad, 0, sizeof n->Gamepad);
 }
 
 static int pad_manda(const XBOX_INPUT_STATE *n)
@@ -6104,7 +6187,7 @@ static int pad_manda(const XBOX_INPUT_STATE *n)
             ancla = p;                  /* the mouse at rest: where it rests */
         /* a pad press, with nothing of the mouse's this poll */
         if (!raton && xbox_InputLastDevice() >= 1 && pad_ocupado(&n->Gamepad)
-                && !ygo_perfil_abierto() && !ygo_buscador_abierto()) {
+                && !ygo_buscador_abierto()) {
             manda = 1;
             pedidos_soltar();
             fprintf(stderr, "[MOUSE] the controller drives: pointer mode off\n");
@@ -6186,6 +6269,8 @@ void ygo_mouse_apply(XBOX_INPUT_STATE *n)
             n->Gamepad.wButtons &= (WORD)~XBOX_GAMEPAD_DPAD_DOWN;
         if (!pad_manda(n))
             pointer_mode(n, t);
+        else
+            pad_perfil(n, t);
         /* a click on a voice line's balloon: A, after every screen's own */
         if (t < s_voz_until)
             n->Gamepad.bAnalogButtons[XBOX_BUTTON_A] = 255;
