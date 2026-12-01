@@ -789,6 +789,33 @@ static void glove_poll(void)
     LeaveCriticalSection(&s_glock);
 }
 
+/* 2026-12-01: the game's glove nearest (x, y), within r game px: its
+ * fingertip's destination in *gx, *gy; 0 with none that near. */
+static int glove_near(float x, float y, float r, float *gx, float *gy)
+{
+    int i, ok = 0;
+    float best = r * r;
+    InitOnceExecuteOnce(&s_gonce, glock_init, NULL, NULL);
+    EnterCriticalSection(&s_glock);
+    for (i = 0; i < NGLOVES; i++) {
+        uint32_t o = s_gloves[i].obj;
+        float fx, fy, d;
+        if (!o || !s_gloves[i].vt || MEM32(o) != s_gloves[i].vt || (!MEM32(o + 0x38) && !MEM32(o + 0x3C)))
+            continue;
+        fx = fbits(MEM32(o + 0x20)) + TIP_DX;
+        fy = fbits(MEM32(o + 0x24)) + TIP_DY;
+        d = (fx - x) * (fx - x) + (fy - y) * (fy - y);
+        if (d < best) {
+            best = d;
+            *gx = fx;
+            *gy = fy;
+            ok = 1;
+        }
+    }
+    LeaveCriticalSection(&s_glock);
+    return ok;
+}
+
 void sub_000F80D0(void)
 {
     static int next;
@@ -6324,12 +6351,41 @@ static void stick_cruceta(XBOX_INPUT_STATE *n, ULONGLONG t)
  * elsewhere, and when the mouse is back (glove_cursor takes the picture). */
 void nv2a_d3d11_pointer_at(int on, float gx, float gy);
 
+/* 2026-12-01, second pass (the user: on an attack the glove went to the big
+ * card instead of the monster; in a chain's yes/no box it sat on the big
+ * card; it went away sometimes late, sometimes early). Read in the
+ * 00:42 log: the field keeps running under the yes/no box ("box of 2 lines"
+ * then "glove shown (field)"), and "the glove that moved last" is not the
+ * cursor's there: the game parks a glove on the big card. So:
+ *  - the place is the game's own cursor ([0x6633D4] player, [0x6633D8]
+ *    zone, [0x6633DC] square, which sub_00092FA0 and the target cursor
+ *    sub_00092E20 both set with sub_00086F50), at slot_place; a game glove
+ *    within GM_SNAP px of it gives its exact fingertip, else the place;
+ *  - it shows only while the field is the screen on top (screen_now 17: no
+ *    box, buttons, list or info panel over it) and its cursor ran in the
+ *    last GM_LIVE ms (the game runs it every frame while it waits). */
+#define GM_SNAP 36.f
+#define GM_LIVE 80u
+static int guante_sitio(float *x, float *y)
+{
+    int p = (int)MEM32(CUR_PLAYER), z = (int)MEM32(CUR_ZONE), q = (int)MEM32(CUR_SQUARE);
+    float sx, sy;
+    if (!field_valid(p, z, q) || !slot_place(p, z, q, &sx, &sy))
+        return 0;                       /* no square known: nothing (never the parked glove) */
+    if (!glove_near(sx, sy, GM_SNAP, x, y)) {
+        *x = sx;
+        *y = sy;
+    }
+    return 1;
+}
+
 static void guante_mando(ULONGLONG t, int manda)
 {
     static int puesto, hecho_px;
     static uint32_t *pix;
-    int ver = manda && s_gx >= 0.f && s_wnd
-              && (t - s_field_at < 150u || t - s_pick_at < 150u);
+    float gx = 0.f, gy = 0.f;
+    int ver = manda && s_wnd && t - s_field_at <= GM_LIVE && screen_now(t) == 17
+              && guante_sitio(&gx, &gy);
     if (ver) {
         RECT rc;
         float a, b, dev = 0.f;
@@ -6357,7 +6413,7 @@ static void guante_mando(ULONGLONG t, int manda)
                 }
             }
             if (ver)
-                nv2a_d3d11_pointer_at(1, s_gx, s_gy);
+                nv2a_d3d11_pointer_at(1, gx, gy);
         }
     }
     if (ver != puesto) {
