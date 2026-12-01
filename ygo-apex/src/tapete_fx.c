@@ -284,3 +284,10 @@ void ygo_tapete_fx_pintar(const unsigned char *base, int w, int h, unsigned char
     }
     componer(&s_pm, base, out, (int)s_fx, t, 0);
 }
+
+/* perfil.c: its picture was made again (another tapete); the masks too, even
+ * if the new buffer got the old one's address */
+void ygo_tapete_fx_pintar_nueva(void)
+{
+    s_pm_de = NULL;
+}

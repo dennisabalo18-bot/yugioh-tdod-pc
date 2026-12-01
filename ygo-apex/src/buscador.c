@@ -122,6 +122,8 @@ static volatile LONG s_ok;
 static LONG s_version = 1;
 static ULONGLONG s_lib_at;              /* the grid was up then (raton.c each frame) */
 static int s_abierto, s_editando, s_cursor_vis;
+/* raton.c (2026-11-30): with the panel open, in the Biblioteca, the mouse keeps pointer mode */
+int ygo_buscador_abierto(void) { return s_abierto && GetTickCount64() - s_lib_at < 300u; }
 static wchar_t s_q[33];                 /* what is typed */
 static unsigned s_atrib;                /* bit a (1..6) */
 static unsigned s_tipos;                /* bits 0..5: normal effect fusion ritual spell trap */

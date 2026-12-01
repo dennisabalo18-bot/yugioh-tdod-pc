@@ -143,6 +143,7 @@ enum { MASC_FOTO = 30, FUNDA_FOTO = 31, TAPFX0 = 33 };
 int ygo_tapete_fx_get(void);
 void ygo_tapete_fx_set(int i);
 void ygo_tapete_fx_pintar(const unsigned char *base, int w, int h, unsigned char *out, float t);
+void ygo_tapete_fx_pintar_nueva(void);
 /* 2026-11-19 (the user: "al hacerle click a la mascota que brilla salga la
  * animacion"; the "Ver Invocación" button of an hour before taken out): a
  * click on the mascot plays its ace card (carta_as.c ygo_as_ver); meanwhile
@@ -212,6 +213,8 @@ static float s_ax, s_ay, s_sx = 1.f, s_sy = 1.f;
 static int s_cw, s_ch;
 
 static void cambio(void) { InterlockedIncrement(&s_version); }
+/* raton.c (2026-11-30): with the panel open the mouse keeps pointer mode */
+int ygo_perfil_abierto(void) { return s_abierto; }
 
 static void nombre_del_juego(wchar_t *w)
 {
@@ -2069,6 +2072,7 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
     static ventana vb, vp, vm, vd, vf[2], vfd[6], vt, vk;   /* vt: the tapete with its light; vk: the deck shining */
     static unsigned char *tfx_base, *tfx_out;
     static int tfx_de = -1, tfx_w, tfx_h;
+    static ULONGLONG tfx_at;             /* the tapete's light last painted */
     int fd_de[6] = { -1, -1, -1, -1, -1, -1 };
     ULONGLONG pag_clic[2] = { 0, 0 };
     int flecha_de[2] = { -1, -1 };
@@ -2726,9 +2730,20 @@ static DWORD WINAPI perfil_thread(LPVOID unused)
                             pegar_todo(&t, &s_tapete_img, 0.f, 0.f, (float)w, (float)h);
                         }
                         tfx_de = s_tapete_de; tfx_w = w; tfx_h = h;
+                        ygo_tapete_fx_pintar_nueva();   /* a new buffer can reuse the old address */
+                        tfx_at = 0;
                     }
-                    if (tfx_base && tfx_out && lienzo_de(&vt, screen, w, h)) {
+                    /* 2026-11-30 (a player: on the tapete the fps fell, the screen
+                     * flickered, the game had to be closed; not with the mascot or
+                     * the sleeve): this loop runs every 4 ms with the panel up, and
+                     * the tapete's light was painted on the CPU and pushed to its
+                     * layered window on every pass, 250 a second over the game's
+                     * swapchain (the mascot only when its frame changes). 30 a
+                     * second now, as the duel's light looks. */
+                    if (tfx_base && tfx_out && (!vt.shown || nuevo || GetTickCount64() - tfx_at >= 33u)
+                            && lienzo_de(&vt, screen, w, h)) {
                         int primera = !vt.shown;
+                        tfx_at = GetTickCount64();
                         ygo_tapete_fx_pintar(tfx_base, w, h, tfx_out, tt);
                         memcpy(vt.l.p, tfx_out, (size_t)w * h * 4);
                         mostrar(&vt, screen, wc.lpszClassName, pt, 1, 255);
