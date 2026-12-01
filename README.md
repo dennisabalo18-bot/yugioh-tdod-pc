@@ -63,7 +63,7 @@ emulator.
   borderless fullscreen (F11).
 - Full mouse control: menus, Library, deck building and the whole duel (field,
   hand, buttons, attacks, graveyard), with the game's own glove pointer in high
-  resolution. Keyboard and controllers (Xbox and PlayStation) also work.
+  resolution. Keyboard and controllers also work: Xbox, PlayStation (DualShock 4, DualSense), Switch Pro and most generic pads.
 - **New cards** added to the game, with their own art and texts in 5 languages.
 - **Profile** screen: choose mat, card sleeve and a 3D mascot; see every
   opponent's deck and unlock it by winning all its cards (duel or tournament).
@@ -205,7 +205,7 @@ emulador.
   pantalla completa sin bordes (F11).
 - Todo con el mouse: menús, Biblioteca, armado del mazo y el duelo entero
   (campo, mano, botones, ataques, cementerio), con el guante del juego en alta
-  resolución. También teclado y mandos (Xbox y PlayStation).
+  resolución. También teclado y mandos: Xbox, PlayStation (DualShock 4, DualSense), Switch Pro y la mayoría de los genéricos.
 - **Cartas nuevas** agregadas al juego, con su arte y sus textos en 5 idiomas.
 - Pantalla **Perfil**: elegís tapete, funda y una mascota 3D; ves el mazo de
   cada rival y lo desbloqueás ganándole todas sus cartas (en duelo o en torneo).
