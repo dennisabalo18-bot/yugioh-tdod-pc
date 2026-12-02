@@ -360,10 +360,34 @@ void ygo_perfiles_iniciar(const char *root)
     }
     _wputenv_s(L"YGO_PERFIL_NOMBRE", nombre);
     if (WideCharToMultiByte(CP_ACP, 0, dir, -1, a, sizeof a, NULL, NULL)) {
-        SetEnvironmentVariableA("RECOMP_SAVE_DIR", a);
+        /* 2026-12-02 (review of the saves): the kit reads RECOMP_SAVE_DIR as
+         * UTF-8 (kernel_path.c, MultiByteToWideChar(CP_UTF8)), and it was
+         * handed in the ANSI code page: a profile with an accent or an ñ
+         * ("José") had its save in "Partidas\Jos�" while the port's own
+         * files, the backups and Configuración used "Partidas\José". Now in
+         * UTF-8; a save already in that misnamed folder is moved over. */
+        char u8[MAX_PATH * 3];
+        wchar_t mal[MAX_PATH];
+        if (MultiByteToWideChar(CP_UTF8, 0, a, -1, mal, MAX_PATH) && wcscmp(mal, dir) != 0) {
+            static const wchar_t *const k_sub[] = { L"UDATA", L"TDATA" };
+            size_t i;
+            for (i = 0; i < 2; ++i) {
+                wchar_t de[MAX_PATH], hacia[MAX_PATH];
+                _snwprintf(de, MAX_PATH, L"%ls\\%ls", mal, k_sub[i]);
+                _snwprintf(hacia, MAX_PATH, L"%ls\\%ls", dir, k_sub[i]);
+                de[MAX_PATH - 1] = hacia[MAX_PATH - 1] = 0;
+                if (GetFileAttributesW(de) != INVALID_FILE_ATTRIBUTES
+                        && GetFileAttributesW(hacia) == INVALID_FILE_ATTRIBUTES)
+                    mover(de, hacia);
+            }
+            RemoveDirectoryW(mal);      /* only when nothing else is left there */
+        }
         SetEnvironmentVariableA("YGO_PERFIL", a);
-        _putenv_s("RECOMP_SAVE_DIR", a);
         _putenv_s("YGO_PERFIL", a);
+        if (WideCharToMultiByte(CP_UTF8, 0, dir, -1, u8, sizeof u8, NULL, NULL)) {
+            SetEnvironmentVariableA("RECOMP_SAVE_DIR", u8);
+            _putenv_s("RECOMP_SAVE_DIR", u8);
+        }
     }
     _wputenv_s(L"YGO_PERFIL", dir);
     fprintf(stderr, "[PROFILES] active profile: %ls (%ls)\n", nombre, dir);

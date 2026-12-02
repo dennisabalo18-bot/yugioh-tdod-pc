@@ -5667,6 +5667,73 @@ index 9ffe6a5..b45b349 100644
              fprintf(stderr, "  [KERNEL] event 0x%08X built by the title: host event created "
                              "(%s)\n", guest_va, *type ? "synchronization" : "notification");
      }
+diff --git a/src/kernel/kernel_file.c b/src/kernel/kernel_file.c
+index 454e6f9..c25b6fe 100644
+--- a/src/kernel/kernel_file.c
++++ b/src/kernel/kernel_file.c
+@@ -332,8 +332,17 @@ static NTSTATUS host_NtCreateFile(
+             xbox_share_to_win32(ShareAccess), NULL, OPEN_EXISTING,
+             FILE_FLAG_BACKUP_SEMANTICS, NULL);
+     } else {
+-        if (CreateOptions & XBOX_FILE_NO_INTERMEDIATE_BUFFERING)
+-            flags_and_attrs |= FILE_FLAG_NO_BUFFERING;
++        /* ygo-port 2026-12-02: XBOX_FILE_NO_INTERMEDIATE_BUFFERING is not
++         * passed on as FILE_FLAG_NO_BUFFERING. With it, Windows refuses a
++         * read or write (error 87) whose length or offset is not a multiple
++         * of the volume's sector, or whose buffer is not aligned as the disk
++         * wants: Yu-Gi-Oh's savedata.dat (0x14A00 = 165 x 512, from a heap
++         * buffer) was read and written on 512-byte-sector disks and failed,
++         * silently, on 4096-byte ones and on pooled or external drives
++         * (players: "saving does nothing", "the slot stays empty", "it asks
++         * for a new game"; measured: unbuffered 0x14A00 + 100 bytes fails
++         * with 87 on a 512 disk, buffered never). The flag only skipped the
++         * cache on the Xbox's own disk; on a PC it buys nothing. */
+         if (FileAttributes & XBOX_FILE_ATTRIBUTE_READONLY)
+             flags_and_attrs |= FILE_ATTRIBUTE_READONLY;
+         DWORD access = xbox_access_to_win32(DesiredAccess);
+@@ -438,6 +447,22 @@ static void read_timed(HANDLE h, ULONG len, LARGE_INTEGER t0, DWORD got)
+     }
+ }
+ 
++/* ygo-port 2026-12-02: a failed read or write, as a warning with the file's
++ * name (it was a trace, compiled out in Release: a save that never reached
++ * the disk left nothing in players' logs). The first 50. */
++static void io_failed(const char *what, HANDLE h, ULONG len)
++{
++    static volatile LONG said;
++    DWORD err = GetLastError();
++    if (InterlockedIncrement(&said) <= 50) {
++        char name[MAX_PATH] = "?";
++        GetFinalPathNameByHandleA(h, name, sizeof name, 0);
++        xbox_log(XBOX_LOG_WARN, XBOX_LOG_FILE, "%s FAILED: %s, %lu bytes (err=%lu)", what, name,
++                 (unsigned long)len, (unsigned long)err);
++    }
++    SetLastError(err);
++}
++
+ static NTSTATUS host_NtReadFile(
+     HANDLE FileHandle, HANDLE Event, PIO_APC_ROUTINE ApcRoutine, PVOID ApcContext,
+     PXBOX_IO_STATUS_BLOCK IoStatusBlock, PVOID Buffer, ULONG Length,
+@@ -475,8 +500,7 @@ static NTSTATUS host_NtReadFile(
+         return STATUS_SUCCESS;
+     }
+ 
+-    XBOX_TRACE(XBOX_LOG_FILE, "NtReadFile(handle=%p, len=%u) failed err=%u",
+-               FileHandle, Length, GetLastError());
++    io_failed("NtReadFile", FileHandle, Length);
+     IoStatusBlock->Status = STATUS_UNSUCCESSFUL;
+     IoStatusBlock->Information = 0;
+     return STATUS_UNSUCCESSFUL;
+@@ -512,8 +536,7 @@ static NTSTATUS host_NtWriteFile(
+         return STATUS_SUCCESS;
+     }
+ 
+-    XBOX_TRACE(XBOX_LOG_FILE, "NtWriteFile(handle=%p, len=%u) failed err=%u",
+-               FileHandle, Length, GetLastError());
++    io_failed("NtWriteFile", FileHandle, Length);
+     IoStatusBlock->Status = STATUS_UNSUCCESSFUL;
+     IoStatusBlock->Information = 0;
+     return STATUS_UNSUCCESSFUL;
 diff --git a/src/kernel/kernel_hal.c b/src/kernel/kernel_hal.c
 index 613c17a..1ab920a 100644
 --- a/src/kernel/kernel_hal.c
