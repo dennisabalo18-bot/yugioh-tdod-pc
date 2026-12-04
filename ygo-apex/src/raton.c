@@ -6379,13 +6379,41 @@ static int guante_sitio(float *x, float *y)
     return 1;
 }
 
+/* 2026-12-04 (a player: "donde esta invisible el cursor es en la biblioteca"):
+ * the Biblioteca's grid cursor, column [0x66E68C] (0..9) and shown row
+ * [0x66E68E] (0..4) while its key handler is in grid mode ([0x66E684] = 0),
+ * has no mark of its own but the game's glove, which pointer mode hides. Its
+ * card's middle, as the pointer's hit test measures the grid (raton.c, the
+ * Biblioteca's grid: x 94.6 + 40 col, y 120.4 + 57.1 row), or a game glove
+ * within 18 px of it (cards are 40 px apart: never the next card's). */
+static int guante_biblioteca(ULONGLONG t, float *x, float *y)
+{
+    uint32_t c = MEM16(0x0066E68Cu), r = MEM16(0x0066E68Eu);
+    float sx, sy;
+    if (t - s_lib_at > 300u || MEM16(0x0066E684u) != 0u || c > 9u || r > 4u || ygo_buscador_abierto())
+        return 0;
+    sx = 94.6f + 40.f * (float)c;
+    sy = 120.4f + 57.1f * (float)r;
+    if (!glove_near(sx, sy, 18.f, x, y)) {
+        *x = sx;
+        *y = sy;
+    }
+    return 1;
+}
+
 static void guante_mando(ULONGLONG t, int manda)
 {
     static int puesto, hecho_px;
     static uint32_t *pix;
     float gx = 0.f, gy = 0.f;
-    int ver = manda && s_wnd && t - s_field_at <= GM_LIVE && screen_now(t) == 17
-              && guante_sitio(&gx, &gy);
+    int donde = 0;                      /* 1 the field, 2 the Biblioteca */
+    if (manda && s_wnd) {
+        if (t - s_field_at <= GM_LIVE && screen_now(t) == 17 && guante_sitio(&gx, &gy))
+            donde = 1;
+        else if (guante_biblioteca(t, &gx, &gy))
+            donde = 2;
+    }
+    int ver = donde != 0;
     if (ver) {
         RECT rc;
         float a, b, dev = 0.f;
@@ -6416,15 +6444,18 @@ static void guante_mando(ULONGLONG t, int manda)
                 nv2a_d3d11_pointer_at(1, gx, gy);
         }
     }
-    if (ver != puesto) {
-        if (!ver) {
+    if (!ver)
+        donde = 0;
+    if (donde != puesto) {
+        if (!donde) {
             nv2a_d3d11_pointer_at(0, 0.f, 0.f);
             nv2a_d3d11_pointer_sprite(NULL, 0, 0, 0, 0);        /* the mouse's glove comes back by glove_cursor */
             hecho_px = 0;               /* the picture is handed again next time */
         }
-        fprintf(stderr, "[MOUSE] pad: the game's glove %s\n", ver ? "shown (field)" : "hidden");
+        fprintf(stderr, "[MOUSE] pad: the game's glove %s\n",
+                donde == 1 ? "shown (field)" : donde == 2 ? "shown (library)" : "hidden");
         fflush(stderr);
-        puesto = ver;
+        puesto = donde;
     }
 }
 

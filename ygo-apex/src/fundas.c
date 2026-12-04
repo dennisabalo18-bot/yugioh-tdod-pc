@@ -379,19 +379,37 @@ static DWORD WINAPI tapete_hilo(LPVOID unused)
     CoInitializeEx(NULL, COINIT_MULTITHREADED);
     if (FAILED(CoCreateInstance(&k_clsid_wic, NULL, CLSCTX_INPROC_SERVER, &k_iid_wic, (void **)&wic)))
         wic = NULL;
+    /* 2026-12-04 (a player: changing tapetes fast with the arrow still dropped
+     * the fps until the game had to be closed). The old loop ended only when
+     * it cleared s_tapete_pedido itself: a change that came while a tapete was
+     * being read cleared it and went again, and on that second pass nothing
+     * was left to clear, so the thread never ended - it read the PNG, copied
+     * 8 MB and had the light's masks made again, over and over, for good (and
+     * the next change started one more). Now a thread stops once the tapete
+     * it applied is still the one asked for; a change racing that moment
+     * either finds the flag down and starts a new thread, or finds it up
+     * again and this one goes on: never two, never none. */
+    LONG hecho = -2;
     for (;;) {
         LONG t = tapete_efectivo();
         UINT w = 0, h = 0;
-        uint32_t *px = t >= 0 && t < NARTE ? tapete_leer(wic, t > 0 ? k_arte[t] : "clasico", &w, &h) : NULL;
+        uint32_t *px;
+        if (t == hecho) {
+            InterlockedExchange(&s_tapete_pedido, 0);
+            if (tapete_efectivo() == t)
+                break;                  /* done; a later change starts a thread */
+            if (InterlockedExchange(&s_tapete_pedido, 1) != 0)
+                break;                  /* a change came and started its own */
+            continue;                   /* it came, and left it to this one */
+        }
+        px = t >= 0 && t < NARTE ? tapete_leer(wic, t > 0 ? k_arte[t] : "clasico", &w, &h) : NULL;
         if (tapete_efectivo() == t) {   /* still the one asked for */
             nv2a_tapete(px, w, h);
             ygo_tapete_fx_base(px, w, h);
+            hecho = t;
             fprintf(stderr, "[MAT] %s%s\n", t > 0 && t < NARTE ? k_arte[t] : "classic", px ? "" : " (the game's)");
         }
         free(px);
-        /* another one asked meanwhile: go again; else done */
-        if (InterlockedCompareExchange(&s_tapete_pedido, 0, 1) == 1 && tapete_efectivo() == t)
-            break;
     }
     if (wic)
         IWICImagingFactory_Release(wic);

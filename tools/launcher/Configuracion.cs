@@ -1393,6 +1393,8 @@ class Launcher : Form
     // Yu-Gi-Oh.exe, the game itself, as Red Dead's launcher opens its exe: it
     // reads env.bat and writes its log by itself (main.c). No program in
     // between: a small one starting the game hidden was taken for malware.
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
+
     void Play()
     {
         var game = RunBat();
@@ -1402,7 +1404,17 @@ class Launcher : Form
             return;
         }
         try {
-            Process.Start(new ProcessStartInfo(game) { WorkingDirectory = root, UseShellExecute = true });
+            // 2026-12-04 (a player: "cuando se abre el juego no aparece el cursor ...
+            // no se puede hacer nada tanto con control como sin control, toca
+            // cerrarlo"): the game asks once to come to the front (kit d3d11_flip)
+            // and, refused, waits paused in the background until its window is
+            // clicked: no cursor of ours, the pad ignored. Windows refuses a new
+            // process that; the launcher, in front with the click on Jugar, may
+            // hand it the right.
+            using (var p = Process.Start(new ProcessStartInfo(game) { WorkingDirectory = root, UseShellExecute = true })) {
+                if (p != null)
+                    AllowSetForegroundWindow(p.Id);
+            }
             msg.Text = Tr.S("started");
         } catch (Exception e) {
             MessageBox.Show(this, Tr.S("err_run") + e.Message, Text);
