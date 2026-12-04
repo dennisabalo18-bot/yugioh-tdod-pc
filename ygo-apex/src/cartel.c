@@ -54,6 +54,18 @@ void ygo_cartel_poner(int slot, const ygo_cartel *c, unsigned ms)
     LeaveCriticalSection(&s_cs);
 }
 
+/* at once (2026-12-04, the user: the "Te la pueden dar" sign took a while to
+ * go when a card was opened or the cursor went to an empty place: it waited
+ * out its 250 ms) */
+void ygo_cartel_quitar(int slot)
+{
+    if (!s_cs_ok || slot < 0 || slot >= CARTEL_N)
+        return;
+    EnterCriticalSection(&s_cs);
+    s_hasta[slot] = 0;
+    LeaveCriticalSection(&s_cs);
+}
+
 /* the badges (premios_extra.c: the Biblioteca's new cards) */
 static float s_mx[CARTEL_MARCAS], s_my[CARTEL_MARCAS], s_mancho;
 static int s_mn;

@@ -24,6 +24,7 @@ typedef struct {
 
 /* shown for ms from now (a screen calling each frame keeps it up) */
 void ygo_cartel_poner(int slot, const ygo_cartel *c, unsigned ms);
+void ygo_cartel_quitar(int slot);        /* at once */
 void ygo_cartel_start(void);
 
 /* small "new" badges centred on game points (640 x 480 frame px), shown for

@@ -254,8 +254,13 @@ void ygo_quien_da_tick(void)
     uint32_t idx, i, place = 0;
     int k = -1, modo = (int)s_quien, lang;
     marcas_tick();
-    if (modo == 2 || MEM16(0x0066E684u) != 0u)
+    /* 2026-12-04 (the user: "demora un poco en irse ... cuando abris para
+     * leer mas o cambias a un lugar vacio"): every return without a sign
+     * takes it down now, not 250 ms later */
+    if (modo == 2 || MEM16(0x0066E684u) != 0u) {
+        ygo_cartel_quitar(CARTEL_BIBLIOTECA);
         return;
+    }
     idx = (MEM16(0x0066E690u) + MEM16(0x0066E68Eu)) * 10u + MEM16(0x0066E68Cu);
     for (i = 0; i < 0x473u; ++i) {
         if (!MEM16(SAVE + 0x3DCu + 2u * i))
@@ -268,8 +273,10 @@ void ygo_quien_da_tick(void)
     }
     /* 2026-11-12: only on cards you have (who gave it / gives more copies);
      * an unowned one shows face down with no name, so the sign was useless */
-    if (k < 0 || !MEM8(SAVE + 0xCC2u + (uint32_t)(k - 1)))
+    if (k < 0 || !MEM8(SAVE + 0xCC2u + (uint32_t)(k - 1))) {
+        ygo_cartel_quitar(CARTEL_BIBLIOTECA);
         return;                         /* no card there, or one you don't have */
+    }
     lang = lang6();
     if (k != last_k || modo != last_modo || lang != last_lang) {
         uint32_t id = MEM16(T_IMAGEN + 2u * (uint32_t)k);
